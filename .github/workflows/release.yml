@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # .npmrc uses ${GITHUB_TOKEN} for GitHub Packages auth (claw-* registry deps)
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+      - run: npm ci
+      - run: npm run build
+      - run: npm test -- --no-coverage
+      - name: Publish to GitHub Packages
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # notes-first 守卫：已存在带 notes 的 release → 跳过（幂等，防空 body 坑）
+      - name: Create GitHub Release (notes-first, idempotent)
+        run: |
+          TAG="${{ github.ref_name }}"
+          if gh release view "$TAG" --json body -q '.body // "" | length > 0' 2>/dev/null | grep -q true; then
+            echo "release $TAG already exists with notes — skip"
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG exists with empty body — backfill from RELEASE_NOTES.md"
+            gh release edit "$TAG" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$TAG" --generate-notes --title "claw-graph $TAG"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # 发布后核验：generate-notes 偶发空 body，空则回填 RELEASE_NOTES.md 并复核
+      - name: Verify release body
+        run: |
+          TAG="${{ github.ref_name }}"
+          if ! gh release view "$TAG" --json body -q '.body // "" | length > 0' 2>/dev/null | grep -q true; then
+            echo "::warning::generated release body is empty — backfilling from RELEASE_NOTES.md"
+            gh release edit "$TAG" --notes-file RELEASE_NOTES.md
+          fi
+          gh release view "$TAG" --json body -q '.body | length' | awk '{print "release body bytes: " $1}'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
