@@ -10,7 +10,9 @@
     "./pi": "./pi_plugin/index.ts"
   },
   "openclaw": {
-    "extensions": ["./dist/src/plugin.js"],
+    "extensions": [
+      "./dist/src/plugin.js"
+    ],
     "compat": {
       "pluginApi": ">=2026.3.28",
       "minGatewayVersion": "2026.3.28"
@@ -28,12 +30,20 @@
     "@sinclair/typebox": "^0.34.52"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20.0.0",
     "@vitest/coverage-v8": "^4.1.6",
+    "better-sqlite3": "^12.11.1",
     "typescript": "^5.0.0",
     "vitest": "^4.1.9"
   },
-  "keywords": ["graph", "system-intelligence", "multi-agent", "llm", "openclaw"],
+  "keywords": [
+    "graph",
+    "system-intelligence",
+    "multi-agent",
+    "llm",
+    "openclaw"
+  ],
   "author": "Peter Cheng",
   "license": "Apache-2.0",
   "publishConfig": {
