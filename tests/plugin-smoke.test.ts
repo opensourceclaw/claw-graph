@@ -3,9 +3,15 @@
 //
 // Licensed under the Apache License, Version 2.0
 
+import { readFileSync } from "fs";
 import { describe, expect, it } from "vitest";
 import pluginEntry from "../src/plugin";
 import { createPiAdapter } from "../pi_plugin/index";
+
+const manifest = JSON.parse(readFileSync(new URL("../openclaw.plugin.json", import.meta.url), "utf8")) as {
+  activation?: { onStartup?: boolean };
+  contracts?: { tools?: string[] };
+};
 
 interface FakeTool {
   name: string;
@@ -61,6 +67,15 @@ describe("openclaw plugin entry (v0.3 SDK conformance)", () => {
     for (const t of tools) {
       expect(t.parameters).toBeTruthy();
     }
+  });
+
+  it("manifest contracts.tools matches the registered tool names exactly", () => {
+    const { tools } = makeApi();
+    expect(manifest.contracts?.tools).toEqual(tools.map((t) => t.name));
+  });
+
+  it("manifest activation.onStartup is set (independent pack-install path)", () => {
+    expect(manifest.activation?.onStartup).toBe(true);
   });
 });
 
