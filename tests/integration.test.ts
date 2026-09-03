@@ -131,8 +131,16 @@ describe("entry points are importable", () => {
   });
 
   it("pi entry (pi_plugin/index.ts) exports graphTools as AgentTool[]", () => {
-    expect(graphTools.length).toBe(4);
+    expect(graphTools.length).toBe(6);
     expect(graphTools[0].name).toBe("graph_write");
     expect(typeof graphTools[0].execute).toBe("function");
+    expect(graphTools.map((t) => t.name)).toEqual([
+      "graph_write",
+      "graph_query_subgraph",
+      "graph_lineage_walk",
+      "graph_audit_read",
+      "graph_query_multi",
+      "graph_community",
+    ]);
   });
 });
