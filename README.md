@@ -19,8 +19,60 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
-- 🚧 **0.1.0 — scaffolded + devclaw-initialized** (2026-09-03). Founding charter at `docs/plan/claw-graph-charter.md`.
-- Implementation (graph model runtime in `src/`) pending Jarvis work from the charter/MVP.
+- ✅ **0.3.0 — plugin-first** (2026-09-03). `openclaw` plugin entry (`definePluginEntry`, CJS→ESM SDK boundary), 4 governed agent tools with TypeBox parameter schemas (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`), manifest `activation.onStartup` + `contracts.tools`, verified end-to-end against a real `openclaw` runtime in a profile-isolated install.
+- ✅ **0.2.0 — governed store core** (2026-09-03). Graph model runtime with typed nodes/edges (14 predicates), one store three views, subgraph serialization, lineage walks, provenance-carrying writes, governed evolution gate (schema → permission → invariant → conflict), sqlite persistence + audit store (optional peer), public TS entry points (`src/index.ts`, `src/plugin.ts`, `src/sqlite_store.ts`, `pi_plugin/index.ts`).
+- ✅ **0.1.0 — scaffolded** (2026-09-03). Founding charter at `docs/plan/claw-graph-charter.md`.
+
+## Consumption
+
+### As an OpenClaw plugin (agents get the 4 graph tools)
+
+```sh
+# build, then install the tarball into a profile (isolated runtime; zero pollution of other configs)
+npm run build
+npm pack
+openclaw --profile <name> plugins install claw-graph-0.3.0.tgz \
+  --force --accept-capabilities
+```
+
+- `activation.onStartup: true` in `openclaw.plugin.json` makes the plugin load at gateway startup —
+  no per-run tool registration needed. Verify with `openclaw --profile <name> plugins inspect claw-graph --runtime --json`
+  (expect `status: "loaded"` and the 4 `toolNames` listed).
+- The manifest also declares `contracts.tools` (exact tool-name contract) and `configSchema`.
+
+### Plugin configuration
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `storage` | `"memory" \| "sqlite"` | `"memory"` | Graph backend. `sqlite` requires the optional peer `better-sqlite3` |
+| `sqlitePath` | `string` | `<workspaceDir>/.claw-graph/graph.db` | sqlite db file path (`:memory:` supported) |
+| `defaultPrincipal` | `string` | `"role:AgentUser"` | Write identity for the governed gate, provenance and audit — never taken from tool parameters |
+| `permissionRules` | `array` | `[]` | Extra rules evaluated in front of the built-in allow base (can tighten) |
+
+### Tools (contracts)
+
+| Tool | Purpose |
+|---|---|
+| `graph_write` | governed writes — add/update node, add/update edge; per-op schema/permission/invariant checks, atomic tx, audit log |
+| `graph_query_subgraph` | serialize a neighborhood (`center` ± `hops`, optional `view`) to subject/predicate/object triples |
+| `graph_lineage_walk` | walk causal lineage (forward/backward) over `derived-from` / `evidenced-by` style predicates |
+| `graph_audit_read` | read the audit log (who/action/entity/when), optionally filtered by action/entity |
+
+The graph is exposed through these four tools only; there is no dump/load surface.
+
+### As a TypeScript library
+
+```sh
+npm i @opensourceclaw/claw-graph    # peer deps are optional; if npm resolves them anyway:
+npm i --legacy-peer-deps            # or: npm i --omit=peer
+```
+
+```ts
+import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLineage } from "@opensourceclaw/claw-graph";
+```
+
+- Memory backend needs no native module; `better-sqlite3` is an **optional peer** — install it only when you need sqlite persistence (`SqliteGraphStore` throws a hint-laden error if it is absent).
+- Runtime artifacts live in `dist/src/`; `pi_plugin/index.ts` is a scaffold adapter entry for the PI runtime.
 
 ## Roles (devclaw inbox protocol)
 
