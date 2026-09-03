@@ -10,7 +10,7 @@ import {
   GraphWriteError,
   globToRegExp,
 } from "../src/gate";
-import type { PermissionRule } from "../src/gate";
+import type { GraphInvariant, PermissionRule } from "../src/gate";
 import { InMemoryGraphStore } from "../src/store";
 import type { Node, Provenance } from "../src/model";
 
@@ -239,17 +239,15 @@ describe("globToRegExp", () => {
 describe("custom invariants can be registered", () => {
   it("rejects when a custom invariant fires", () => {
     const store = new InMemoryGraphStore();
-    const customInvariant = (() => {
-      const seen = new Set<string>();
-      return (graph: never, op: { kind: string; node?: { id: string } }) => {
-        if (op.kind === "add-node" && seen.has(op.node!.id)) {
-          return `duplicate add attempt for ${op.node!.id}`;
-        }
-        if (op.kind === "add-node") seen.add(op.node!.id);
-        return null;
-      };
-    })() as (typeof DEFAULT_INVARIANTS)[number];
-    const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(ARCHITECT), [...DEFAULT_INVARIANTS, customInvariant]);
+    const seen = new Set<string>();
+    const noDuplicateAdds: GraphInvariant = (_graph, op) => {
+      if (op.kind === "add-node") {
+        if (seen.has(op.node.id)) return `duplicate add attempt for ${op.node.id}`;
+        seen.add(op.node.id);
+      }
+      return null;
+    };
+    const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(ARCHITECT), [...DEFAULT_INVARIANTS, noDuplicateAdds]);
     try {
       gate.guarded({ principal: "role:ArchitectAgent" }).addNode(task("t-1")).addNode(task("t-2")).commit();
       gate.guarded({ principal: "role:ArchitectAgent" }).addNode(task("t-2")).commit();
