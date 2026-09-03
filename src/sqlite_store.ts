@@ -115,6 +115,11 @@ export class SqliteGraphStore implements GraphStore {
     }
   }
 
+  /** Shared connection handle — lets co-located stores (e.g. SqliteAuditStore) write the same file. */
+  dbHandle(): Database {
+    return this.db;
+  }
+
   close(): void {
     this.db.close();
   }

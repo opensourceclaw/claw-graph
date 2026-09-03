@@ -79,3 +79,89 @@ export function matchesFilter(entry: AuditEntry, filter?: AuditFilter): boolean 
   if (filter.to !== undefined && entry.time > filter.to) return false;
   return true;
 }
+
+/**
+ * Durable AuditStore sharing the sqlite Database handle of a
+ * SqliteGraphStore (same file: graph + audit survive restart together).
+ * Only the `audit_log` table lives here; type-only import of better-sqlite3
+ * keeps this module free of runtime native loads.
+ */
+export class SqliteAuditStore implements AuditStore {
+  private readonly db: import("better-sqlite3").Database;
+
+  constructor(db: import("better-sqlite3").Database) {
+    this.db = db;
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS audit_log (
+        seq       INTEGER PRIMARY KEY AUTOINCREMENT,
+        time      TEXT NOT NULL,
+        principal TEXT NOT NULL,
+        action    TEXT NOT NULL,
+        entity    TEXT NOT NULL,
+        before    TEXT,
+        after     TEXT
+      )
+    `);
+  }
+
+  append(entry: Omit<AuditEntry, "seq" | "time">): AuditEntry {
+    const time = new Date().toISOString();
+    const info = this.db
+      .prepare("INSERT INTO audit_log (time, principal, action, entity, before, after) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(
+        time,
+        entry.principal,
+        entry.action,
+        entry.entity,
+        entry.before !== undefined ? JSON.stringify(entry.before) : null,
+        entry.after !== undefined ? JSON.stringify(entry.after) : null
+      );
+    return { ...entry, seq: Number(info.lastInsertRowid), time };
+  }
+
+  readAudit(filter?: AuditFilter): AuditEntry[] {
+    // Exact-match columns push into SQL; entity globs run through the same
+    // matchesFilter contract as the in-memory twin (single glob semantics).
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (filter?.principal !== undefined) {
+      where.push("principal = ?");
+      params.push(filter.principal);
+    }
+    if (filter?.action !== undefined) {
+      where.push("action = ?");
+      params.push(filter.action);
+    }
+    if (filter?.from !== undefined) {
+      where.push("time >= ?");
+      params.push(filter.from);
+    }
+    if (filter?.to !== undefined) {
+      where.push("time <= ?");
+      params.push(filter.to);
+    }
+    const sql = `SELECT seq, time, principal, action, entity, before, after FROM audit_log${
+      where.length > 0 ? ` WHERE ${where.join(" AND ")}` : ""
+    } ORDER BY seq ASC`;
+    const rows = this.db.prepare(sql).all(...params) as Array<{
+      seq: number;
+      time: string;
+      principal: string;
+      action: string;
+      entity: string;
+      before: string | null;
+      after: string | null;
+    }>;
+    const entries = rows.map((r) => ({
+      seq: r.seq,
+      time: r.time,
+      principal: r.principal,
+      action: r.action as GraphAction,
+      entity: r.entity,
+      ...(r.before !== null ? { before: JSON.parse(r.before) as AuditSnapshot } : {}),
+      ...(r.after !== null ? { after: JSON.parse(r.after) as AuditSnapshot } : {}),
+    }));
+    const limit = filter?.limit ?? 1000;
+    return entries.filter((e) => matchesFilter(e, filter)).slice(0, limit);
+  }
+}
