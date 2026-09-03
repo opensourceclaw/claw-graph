@@ -1,6 +1,7 @@
-// claw-graph v0.4.0 — plugin-smoke.test.ts: SDK-conformant plugin entry
-// (definePluginEntry + 4 tools) against a fake api + pi graphTools;
-// library core untouched.
+// claw-graph v0.6.0 — plugin-smoke.test.ts: SDK-conformant plugin entry
+// (definePluginEntry + 6 tools) against a fake api + pi graphTools;
+// library core untouched. v0.6 adds graph_query_multi + graph_community
+// (read-only) to both surfaces.
 //
 // Licensed under the Apache License, Version 2.0
 
@@ -54,13 +55,15 @@ describe("openclaw plugin entry (v0.3 SDK conformance)", () => {
     expect(pluginEntry.name).toContain("Claw System Graph");
   });
 
-  it("registers exactly the 4 first-batch tools in order", () => {
+  it("registers exactly the 6 tools in order (4 first-batch + 2 v0.6 read-only)", () => {
     const { tools } = makeApi();
     expect(tools.map((t) => t.name)).toEqual([
       "graph_write",
       "graph_query_subgraph",
       "graph_lineage_walk",
       "graph_audit_read",
+      "graph_query_multi",
+      "graph_community",
     ]);
   });
 
@@ -180,6 +183,73 @@ describe("read-only tools over a seeded graph", () => {
     const t = await seededTools();
     const res = (await t.graph_audit_read.execute("c6", { action: "add-edge" })) as { entries: unknown[] };
     expect(res.entries.length).toBe(2);
+  });
+});
+
+describe("graph_query_multi / graph_community (v0.6 read-only tools)", () => {
+  it("graph_query_multi maps querySubgraphs — per-center blocks in query order, shared edge kept in both blocks", async () => {
+    const t = await seededTools();
+    const res = (await t.graph_query_multi.execute("c10", { centers: ["task-1", "task-2"], hops: 1 })) as {
+      subgraphs: Array<{
+        center: string;
+        triples: Array<{ subject: string; predicate: string; object: string; hop: number }>;
+        edgesTraversed: number;
+      }>;
+      truncated: boolean;
+      uniqueEdgesTraversed: number;
+      totalEdgesTraversed: number;
+    };
+    expect(res.truncated).toBe(false);
+    // query order = output order; hop attribution per center
+    expect(res.subgraphs.map((s) => s.center)).toEqual(["task-1", "task-2"]);
+    // edgesTraversed = candidate edges of radius members (incl. the edge whose far
+    // endpoint agent-a sits outside task-1's radius); triples filter to in-radius pairs
+    expect(res.subgraphs[0].edgesTraversed).toBe(2);
+    expect(res.subgraphs[1].edgesTraversed).toBe(2);
+    expect(res.subgraphs[0].triples.length).toBe(1);
+    expect(res.subgraphs[1].triples.length).toBe(2);
+    // overlap at the report level: union (2) < sum (4, shared edge counted per block)
+    expect(res.uniqueEdgesTraversed).toBe(2);
+    expect(res.totalEdgesTraversed).toBe(4);
+    const shared = { subject: "task-1", predicate: "depends-on", object: "task-2", hop: 0 };
+    expect(res.subgraphs[0].triples).toContainEqual(shared);
+    expect(res.subgraphs[1].triples).toContainEqual(shared); // deliberately kept per block
+  });
+
+  it("graph_community maps findCommunities — connected cluster + isolated size-1, minimumSize filter", async () => {
+    const t = await seededTools();
+    await t.graph_write.execute("c11", { op: "add-node", id: "ghost", type: "task", attrs: { name: "isolated" } });
+    const all = (await t.graph_community.execute("c12", {})) as {
+      communities: Array<{ id: string; nodes: string[]; size: number; edgeCount: number }>;
+    };
+    expect(all.communities.map((c) => c.id)).toEqual(["agent-a", "ghost"]);
+    expect(all.communities[0]).toMatchObject({ nodes: ["agent-a", "task-1", "task-2"], size: 3, edgeCount: 2 });
+    expect(all.communities[1]).toMatchObject({ nodes: ["ghost"], size: 1, edgeCount: 0 });
+    const filtered = (await t.graph_community.execute("c13", { minimumSize: 2 })) as { communities: Array<{ id: string }> };
+    expect(filtered.communities.map((c) => c.id)).toEqual(["agent-a"]);
+  });
+
+  it("read-only hard assertion: both query tools leave the data plane and audit untouched", async () => {
+    const t = await seededTools();
+    // data-plane snapshot: full-graph serialize (hops covers everything reachable) — the tool
+    // surface exposes no dump tool (dump stays out of the tools by design), so this is the
+    // dumpGraph-equivalent observable; audit length is the zero-growth counter.
+    const readPlane = async () => {
+      const snap = (await t.graph_query_subgraph.execute("c14", { center: "task-1", hops: 10 })) as {
+        triples: unknown[];
+      };
+      const audit = (await t.graph_audit_read.execute("c15", {})) as { entries: unknown[] };
+      return { triples: snap.triples, auditEntries: audit.entries.length };
+    };
+    const before = await readPlane();
+    const multi = (await t.graph_query_multi.execute("c16", { centers: ["task-1", "task-2", "agent-a"] })) as {
+      subgraphs: unknown[];
+    };
+    const comm = (await t.graph_community.execute("c17", { minimumSize: 1 })) as { communities: unknown[] };
+    expect(multi.subgraphs.length).toBe(3);
+    expect(comm.communities.length).toBe(1);
+    const after = await readPlane();
+    expect(after).toEqual(before); // dumpGraph-equivalent unchanged + audit zero-growth
   });
 });
 
