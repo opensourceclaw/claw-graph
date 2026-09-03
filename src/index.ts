@@ -72,6 +72,10 @@ export type {
 export { DEFAULT_LINEAGE_PREDICATES, queryLineage } from "./lineage";
 export type { LineageDirection, LineageEdge, LineageQuery, LineageResult } from "./lineage";
 
+// ── v0.5: community (active-edge connected components) ──────────────────
+export { findCommunities } from "./community";
+export type { CommunityQuery, GraphCommunity } from "./community";
+
 // ── v0.2: audit trail (in-memory + sqlite audit store share no runtime native) ─
 export { InMemoryAuditStore, SqliteAuditStore, matchesFilter } from "./audit";
 export type { AuditEntry, AuditFilter, AuditSnapshot, AuditStore } from "./audit";
