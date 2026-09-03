@@ -12,6 +12,7 @@ import { validateEdge, validateNode } from "./model";
 import type { Edge, EdgePredicate, Node, NodeId } from "./model";
 import type { EdgePatch, GraphReader, GraphTransaction, NodePatch } from "./store";
 import { DuplicateWriteError } from "./store";
+import type { AuditEntry, AuditStore, AuditSnapshot } from "./audit";
 
 // ── Violation types ──────────────────────────────────────────────────────
 
@@ -135,13 +136,25 @@ export class GovernedWriteGate {
   constructor(
     private readonly store: GraphReader & { beginTx(): GraphTransaction },
     private readonly permission: PermissionChecker,
-    private readonly invariants: GraphInvariant[] = DEFAULT_INVARIANTS
+    private readonly invariants: GraphInvariant[] = DEFAULT_INVARIANTS,
+    private readonly audit?: AuditStore
   ) {}
 
   guarded(ctx: WriteContext): GuardedWrite {
     const tx = this.store.beginTx();
     const principal = ctx.principal;
     const resolver = (id: NodeId) => this.store.getNode(id)?.type;
+    // Audit trail (T3b): successful ops are staged here and flushed on
+    // commit; violations never reach the trail (the write did not happen).
+    const pendingAudit: Omit<AuditEntry, "seq" | "time">[] = [];
+    const auditAfter = (entry: Omit<AuditEntry, "seq" | "time">): void => {
+      if (this.audit) pendingAudit.push(entry);
+    };
+    const snapshotNode = (n: Node): AuditSnapshot => ({ attrs: n.attrs });
+    const snapshotEdge = (e: Edge): AuditSnapshot => ({
+      status: e.status,
+      ...(e.confidence !== undefined ? { confidence: e.confidence } : {}),
+    });
 
     const reject = (stage: GateStage, message: string): never => {
       tx.rollback();
@@ -204,25 +217,45 @@ export class GovernedWriteGate {
       addNode: (node: Node) => {
         guard({ kind: "add-node", node });
         apply(() => tx.addNode(node));
+        auditAfter({ principal, action: "add-node", entity: `node:${node.id}`, after: snapshotNode(node) });
         return handle;
       },
       addEdge: (edge: Edge) => {
         guard({ kind: "add-edge", edge });
         apply(() => tx.addEdge(edge));
+        auditAfter({ principal, action: "add-edge", entity: `edge:${edge.from}:${edge.to}:${edge.predicate}`, after: snapshotEdge(edge) });
         return handle;
       },
       updateNode: (id: NodeId, patch: NodePatch) => {
         guard({ kind: "update-node", id, patch });
+        const prev = this.store.getNode(id);
         apply(() => tx.updateNode(id, patch));
+        auditAfter({
+          principal,
+          action: "update-node",
+          entity: `node:${id}`,
+          // guard guarantees existence (otherwise it rejected above)
+          ...(prev ? { before: snapshotNode(prev), after: snapshotNode({ ...prev, attrs: patch.attrs } as Node) } : {}),
+        });
         return handle;
       },
       updateEdge: (from: NodeId, to: NodeId, predicate: EdgePredicate, patch: EdgePatch) => {
         guard({ kind: "update-edge", key: { from, to, predicate }, patch });
+        const prev = this.store.getEdge(from, to, predicate);
         apply(() => tx.updateEdge(from, to, predicate, patch));
+        auditAfter({
+          principal,
+          action: "update-edge",
+          entity: `edge:${from}:${to}:${predicate}`,
+          ...(prev ? { before: snapshotEdge(prev), after: snapshotEdge({ ...prev, ...patch } as Edge) } : {}),
+        });
         return handle;
       },
       commit: () => {
         tx.commit();
+        for (const entry of pendingAudit) {
+          this.audit?.append(entry);
+        }
       },
     };
     return handle;
