@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "kind": "graph",
   "name": "Claw System Graph",
-  "description": "Umbrella system-graph storage/runtime for System Intelligence: task-organization graph, agent-coordination graph, and runtime-state/lineage graph with typed edges, serialized-subgraph query, provenance, and governed evolution",
+  "description": "Umbrella system-graph storage/runtime for System Intelligence: task-organization graph, agent-coordination graph, and runtime-state/lineage graph with typed edges, governed writes, audit, and agent tools (graph_write / graph_query_subgraph / graph_lineage_walk / graph_audit_read)",
   "author": "OpenClaw Team",
   "license": "Apache-2.0",
   "repository": {
@@ -15,7 +15,50 @@
     "graph-query",
     "graph-evolve"
   ],
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "storage": {
+        "type": "string",
+        "enum": ["memory", "sqlite"],
+        "default": "memory",
+        "description": "Graph backend. 'sqlite' requires the optional peer better-sqlite3"
+      },
+      "sqlitePath": {
+        "type": "string",
+        "description": "sqlite db file path (default <workspaceDir>/.claw-graph/graph.db)"
+      },
+      "defaultPrincipal": {
+        "type": "string",
+        "default": "role:AgentUser",
+        "description": "Write identity used by the governed write gate, provenance, and audit — never taken from tool parameters"
+      },
+      "permissionRules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "principal": { "type": "string" },
+            "subject": { "type": "string" },
+            "action": { "type": "string" },
+            "allowed": { "type": "boolean" }
+          },
+          "required": ["id", "principal", "subject", "action", "allowed"]
+        },
+        "description": "Extra PermissionRules evaluated in front of the built-in allow base (can tighten)"
+      }
+    }
+  },
   "contracts": {
-    "tools": []
+    "tools": [
+      "graph_write",
+      "graph_query_subgraph",
+      "graph_lineage_walk",
+      "graph_audit_read"
+    ]
   }
 }
