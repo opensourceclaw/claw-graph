@@ -254,18 +254,29 @@ describe("graph_query_multi / graph_community (v0.6 read-only tools)", () => {
 });
 
 describe("graphTools (pi agent entry)", () => {
-  it("exports 4 AgentTool-shaped tools mirroring the openclaw contracts.tools", () => {
+  it("exports 6 AgentTool-shaped tools mirroring the openclaw contracts.tools", () => {
     expect(graphTools.map((t) => t.name)).toEqual([
       "graph_write",
       "graph_query_subgraph",
       "graph_lineage_walk",
       "graph_audit_read",
+      "graph_query_multi",
+      "graph_community",
     ]);
     for (const t of graphTools) {
       expect(typeof t.label).toBe("string");
       expect(typeof t.description).toBe("string");
       expect(t.parameters).toBeTruthy();
       expect(typeof t.execute).toBe("function");
+    }
+  });
+
+  it("pi schemas mirror the openclaw schemas exactly (JSON-stringified parity)", () => {
+    const { tools } = makeApi();
+    expect(tools.length).toBe(graphTools.length);
+    for (let i = 0; i < tools.length; i++) {
+      expect(tools[i].name).toBe(graphTools[i].name);
+      expect(JSON.stringify(tools[i].parameters)).toBe(JSON.stringify(graphTools[i].parameters));
     }
   });
 
@@ -305,5 +316,49 @@ describe("graphTools (pi agent entry)", () => {
     };
     const parsed = JSON.parse(res.content[0].text) as { error?: string };
     expect(parsed.error).toBeTruthy();
+  });
+
+  it("graph_query_multi / graph_community execute over the pi runtime (module singleton-safe)", async () => {
+    // the pi runtime is a module-level singleton shared across tests — seed with a
+    // unique prefix and assert on our own cluster only (never on absolute counts);
+    // the audit length check is relative (before/after) for the same reason
+    const write = (op: Record<string, unknown>) => graphTools[0].execute("t6", op as never);
+    const queryMulti = graphTools[4];
+    const community = graphTools[5];
+    const audit = graphTools[3];
+
+    await write({ op: "add-node", id: "ghost-pi-a", type: "task", attrs: { name: "a" } });
+    await write({ op: "add-node", id: "ghost-pi-b", type: "task", attrs: { name: "b" } });
+    await write({ op: "add-edge", from: "ghost-pi-a", to: "ghost-pi-b", predicate: "depends-on" });
+
+    const before = (await audit.execute("t7", {})) as { content: Array<{ text: string }> };
+    const beforeEntries = (JSON.parse(before.content[0].text) as { entries: unknown[] }).entries.length;
+
+    const multi = (await queryMulti.execute("t8", { centers: ["ghost-pi-a", "ghost-pi-b"] })) as {
+      content: Array<{ text: string }>;
+    };
+    const multiParsed = JSON.parse(multi.content[0].text) as {
+      subgraphs: Array<{ center: string; triples: Array<{ subject: string }> }>;
+    };
+    expect(multiParsed.subgraphs.map((s) => s.center)).toEqual(["ghost-pi-a", "ghost-pi-b"]);
+    expect(multiParsed.subgraphs[1].triples.map((t) => t.subject)).toContain("ghost-pi-a");
+
+    const comm = (await community.execute("t9", { minimumSize: 1 })) as { content: Array<{ text: string }> };
+    const commParsed = JSON.parse(comm.content[0].text) as { communities: Array<{ id: string; nodes: string[] }> };
+    const ours = commParsed.communities.find((c) => c.id === "ghost-pi-a");
+    expect(ours).toMatchObject({ nodes: ["ghost-pi-a", "ghost-pi-b"] });
+
+    // read-only hard assertion (data-plane via full-graph snapshot + audit zero-growth)
+    const snap = (await graphTools[1].execute("t10", { center: "ghost-pi-a", hops: 10 })) as {
+      content: Array<{ text: string }>;
+    };
+    const snapTriples = (JSON.parse(snap.content[0].text) as { triples: unknown[] }).triples;
+    const after = (await audit.execute("t11", {})) as { content: Array<{ text: string }> };
+    const afterEntries = (JSON.parse(after.content[0].text) as { entries: unknown[] }).entries.length;
+    expect(afterEntries).toBe(beforeEntries); // audit zero-growth
+    const snap2 = (await graphTools[1].execute("t12", { center: "ghost-pi-a", hops: 10 })) as {
+      content: Array<{ text: string }>;
+    };
+    expect((JSON.parse(snap2.content[0].text) as { triples: unknown[] }).triples).toEqual(snapTriples);
   });
 });
