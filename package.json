@@ -12,7 +12,8 @@
   },
   "files": [
     "dist/src/",
-    "pi_plugin/"
+    "pi_plugin/",
+    "openclaw.plugin.json"
   ],
   "openclaw": {
     "extensions": [
