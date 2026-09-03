@@ -10,6 +10,8 @@ import { join } from "path";
 import { describe, expect, it } from "vitest";
 import pluginEntry from "../src/plugin";
 import { graphTools } from "../pi_plugin/index";
+import { generateRoleMapWrites, ROLE_MAP_PRINCIPAL } from "../src/role_map/role-map";
+import { DEVCLAW_ROLE_MAP_SNAPSHOT } from "../src/role_map/devclaw-snapshot";
 
 const manifest = JSON.parse(readFileSync(join(process.cwd(), "openclaw.plugin.json"), "utf8")) as {
   activation?: { onStartup?: boolean };
@@ -250,6 +252,54 @@ describe("graph_query_multi / graph_community (v0.6 read-only tools)", () => {
     expect(comm.communities.length).toBe(1);
     const after = await readPlane();
     expect(after).toEqual(before); // dumpGraph-equivalent unchanged + audit zero-growth
+  });
+});
+
+describe("graph_query_subgraph over the role-map snapshot (v0.7 T4, goal 3)", () => {
+  /** Seed the full role-map sample graph through graph_write (tool face import path). */
+  async function roleMapSeededTools() {
+    const { tools } = makeApi();
+    const w = tools.find((t) => t.name === "graph_write")!;
+    const { nodes, edges } = generateRoleMapWrites(DEVCLAW_ROLE_MAP_SNAPSHOT, { time: "2026-09-04T00:00:00.000Z" });
+    let i = 0;
+    for (const n of nodes) {
+      await w.execute(`rm-${++i}`, { op: "add-node", id: n.id, type: n.type, attrs: n.attrs });
+    }
+    for (const e of edges) {
+      await w.execute(`rm-${++i}`, { op: "add-edge", from: e.from, to: e.to, predicate: e.predicate });
+    }
+    return Object.fromEntries(tools.map((t) => [t.name, t]));
+  }
+
+  it("reaches the friday → Architect → stage chain via coordination view, hops 2", async () => {
+    const t = await roleMapSeededTools();
+    const res = (await t.graph_query_subgraph.execute("rm-q1", { center: "persona:friday", view: "coordination", hops: 2 })) as {
+      triples: Array<{ subject: string; predicate: string; object: string }>;
+    };
+    const triples = res.triples.map((tr) => `(${tr.subject}, ${tr.predicate}, ${tr.object})`);
+    expect(triples).toEqual([
+      "(persona:friday, has-capability, role:Architect)",
+      "(role:Architect, has-capability, stage:GOVERN)",
+      "(role:Architect, has-capability, stage:OBSERVE)",
+      "(role:Architect, has-capability, stage:PLAN)",
+    ]);
+    // prefix semantics self-describe; no leakage from other chains at this radius
+    expect(triples.join(" ")).toContain("persona:friday");
+    expect(triples.join(" ")).toContain("role:Architect");
+    expect(triples.join(" ")).toContain("stage:");
+  });
+
+  it("reads stage anchors from any role node: role:Coder reaches CODE/BUILD at hops 1", async () => {
+    const t = await roleMapSeededTools();
+    const res = (await t.graph_query_subgraph.execute("rm-q2", { center: "role:Coder", view: "coordination", hops: 1 })) as {
+      triples: Array<{ subject: string; predicate: string; object: string }>;
+    };
+    const triples = res.triples.map((tr) => `(${tr.subject}, ${tr.predicate}, ${tr.object})`);
+    expect(triples).toEqual([
+      "(persona:jarvis, has-capability, role:Coder)",
+      "(role:Coder, has-capability, stage:BUILD)",
+      "(role:Coder, has-capability, stage:CODE)",
+    ]);
   });
 });
 
