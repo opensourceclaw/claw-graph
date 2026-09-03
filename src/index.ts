@@ -76,6 +76,20 @@ export type { LineageDirection, LineageEdge, LineageQuery, LineageResult } from 
 export { findCommunities } from "./community";
 export type { CommunityQuery, GraphCommunity } from "./community";
 
+// ── v0.5: evolution propositions (lite; own channel, never applies) ─────
+export { InMemoryEvolutionStore, SqliteEvolutionStore, matchesEvolution, parseEvolutionId } from "./evolution";
+export type {
+  EvolutionAssessment,
+  EvolutionEvidenceRef,
+  EvolutionFilter,
+  EvolutionHistoryAction,
+  EvolutionHistoryEntry,
+  EvolutionProposal,
+  EvolutionProposalInput,
+  EvolutionStatus,
+  EvolutionStore,
+} from "./evolution";
+
 // ── v0.2: audit trail (in-memory + sqlite audit store share no runtime native) ─
 export { InMemoryAuditStore, SqliteAuditStore, matchesFilter } from "./audit";
 export type { AuditEntry, AuditFilter, AuditSnapshot, AuditStore } from "./audit";
