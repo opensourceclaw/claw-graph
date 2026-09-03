@@ -1,5 +1,6 @@
-// claw-graph v0.3.0 — plugin-smoke.test.ts: SDK-conformant plugin entry
-// (definePluginEntry + 4 tools) against a fake api; library core untouched.
+// claw-graph v0.4.0 — plugin-smoke.test.ts: SDK-conformant plugin entry
+// (definePluginEntry + 4 tools) against a fake api + pi graphTools;
+// library core untouched.
 //
 // Licensed under the Apache License, Version 2.0
 
@@ -7,7 +8,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { describe, expect, it } from "vitest";
 import pluginEntry from "../src/plugin";
-import { createPiAdapter } from "../pi_plugin/index";
+import { graphTools } from "../pi_plugin/index";
 
 const manifest = JSON.parse(readFileSync(join(process.cwd(), "openclaw.plugin.json"), "utf8")) as {
   activation?: { onStartup?: boolean };
@@ -182,12 +183,57 @@ describe("read-only tools over a seeded graph", () => {
   });
 });
 
-describe("pi adapter scaffold", () => {
-  it("exposes a callable createPiAdapter stub", () => {
-    const stub = createPiAdapter();
-    expect(stub.kind).toBe("claw-graph-pi-adapter");
-    expect(stub.status).toBe("scaffold");
-    expect(stub.pluginId).toBe("claw-graph");
-    expect(stub.toolCount).toBe(0);
+describe("graphTools (pi agent entry)", () => {
+  it("exports 4 AgentTool-shaped tools mirroring the openclaw contracts.tools", () => {
+    expect(graphTools.map((t) => t.name)).toEqual([
+      "graph_write",
+      "graph_query_subgraph",
+      "graph_lineage_walk",
+      "graph_audit_read",
+    ]);
+    for (const t of graphTools) {
+      expect(typeof t.label).toBe("string");
+      expect(typeof t.description).toBe("string");
+      expect(t.parameters).toBeTruthy();
+      expect(typeof t.execute).toBe("function");
+    }
+  });
+
+  it("B1 write → subgraph → lineage/audit chain works over the pi runtime (TS source)", async () => {
+    const write = (op: Record<string, unknown>) => graphTools[0].execute("t1", op as never);
+    const subgraph = graphTools[1];
+    const lineage = graphTools[2];
+    const audit = graphTools[3];
+
+    await write({ op: "add-node", id: "agent-1", type: "agent", attrs: { name: "jarvis" } });
+    await write({ op: "add-node", id: "artifact-1", type: "artifact", attrs: { name: "spec" } });
+    await write({ op: "add-edge", from: "agent-1", to: "artifact-1", predicate: "produces" });
+
+    const sq = (await subgraph.execute("t2", { center: "agent-1", hops: 1 })) as {
+      content: Array<{ text: string }>;
+    };
+    const parsed = JSON.parse(sq.content[0].text) as { triples: Array<{ subject: string }> };
+    expect(parsed.triples.length).toBe(1);
+    expect(parsed.triples[0].subject).toBe("agent-1");
+
+    const lw = (await lineage.execute("t3", { start: "agent-1", direction: "forward" })) as {
+      content: Array<{ text: string }>;
+    };
+    expect((JSON.parse(lw.content[0].text) as { nodes: string[] }).nodes).toEqual(["artifact-1"]);
+
+    const ar = (await audit.execute("t4", {})) as { content: Array<{ text: string }> };
+    const entries = (JSON.parse(ar.content[0].text) as { entries: Array<{ principal: string; action: string }> })
+      .entries;
+    expect(entries.length).toBe(3);
+    expect(entries[0].principal).toBe("role:AgentUser");
+    expect(entries.map((e) => e.action)).toEqual(["add-node", "add-node", "add-edge"]);
+  });
+
+  it("write violations surface as encoded errors, not thrown", async () => {
+    const res = (await graphTools[0].execute("t5", { op: "add-node", id: "x", type: "widget", attrs: {} })) as {
+      content: Array<{ text: string }>;
+    };
+    const parsed = JSON.parse(res.content[0].text) as { error?: string };
+    expect(parsed.error).toBeTruthy();
   });
 });

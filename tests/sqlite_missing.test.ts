@@ -1,4 +1,4 @@
-// claw-graph v0.2.0 — sqlite_missing.test.ts: R1 red-line (clean environment, no better-sqlite3)
+// claw-graph v0.4.0 — sqlite_missing.test.ts: R1 red-line (clean environment, no better-sqlite3)
 //
 // Simulates a consumer who installed claw-graph without the optional peer:
 //  - importing the core entry must not touch better-sqlite3 (zero native)
@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from "vitest";
 import pluginEntry from "../src/plugin";
 import { InMemoryGraphStore } from "../src/store";
 import { loadBetterSqlite3, SqliteGraphStore } from "../src/sqlite_store";
-import { createPiAdapter } from "../pi_plugin/index";
+import { graphTools } from "../pi_plugin/index";
 
 const MISSING_MODULE = () => {
   throw new Error("Cannot find module 'better-sqlite3'");
@@ -31,9 +31,9 @@ describe("R1: core is importable without better-sqlite3 (zero native)", () => {
     expect(store.getNode("n1")?.type).toBe("task");
   });
 
-  it("plugin and pi scaffold entries import cleanly", () => {
+  it("plugin and pi entries import cleanly", () => {
     expect(pluginEntry.id).toBe("claw-graph");
-    expect(createPiAdapter().kind).toBe("claw-graph-pi-adapter");
+    expect(graphTools.length).toBe(4);
   });
 });
 
