@@ -13,7 +13,7 @@
 // Licensed under the Apache License, Version 2.0
 
 import { describe, expect, it, vi } from "vitest";
-import { createPlugin } from "../src/plugin";
+import pluginEntry from "../src/plugin";
 import { InMemoryGraphStore } from "../src/store";
 import { loadBetterSqlite3, SqliteGraphStore } from "../src/sqlite_store";
 import { createPiAdapter } from "../pi_plugin/index";
@@ -32,7 +32,7 @@ describe("R1: core is importable without better-sqlite3 (zero native)", () => {
   });
 
   it("plugin and pi scaffold entries import cleanly", () => {
-    expect(createPlugin().id).toBe("claw-graph");
+    expect(pluginEntry.id).toBe("claw-graph");
     expect(createPiAdapter().kind).toBe("claw-graph-pi-adapter");
   });
 });

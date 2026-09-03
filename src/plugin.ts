@@ -1,35 +1,312 @@
-// claw-graph v0.1.0 — openclaw plugin kit scaffold (kind: graph)
+// claw-graph v0.3.0 — openclaw plugin entry: definePluginEntry + first agent tools
 //
-// Placeholder entry: the plugin contract surface (tools) is intentionally
-// empty for the MVP — the graph core is consumed as a library first.
-// Real tool wiring lands with a later milestone (0.4 adapter milestone).
+// SDK-conformant plugin surface (claw-mem/claw-ctx pattern): tools are the
+// only exposure — read-only (subgraph/lineage/audit) + one gate-governed
+// write tool. dump/load and sqlite path management stay out of the tool
+// surface. The core library (src/index.ts) never imports this module, so the
+// library stays free of openclaw at runtime.
 //
 // Licensed under the Apache License, Version 2.0
 
-export interface ClawGraphToolDefinition {
-  name: string;
-}
-
-export interface ClawGraphPluginDefinition {
-  id: string;
-  kind: string;
-  name: string;
-  version: string;
-  description: string;
-  capabilities: string[];
-  tools: ClawGraphToolDefinition[];
-}
+import * as fs from "fs";
+import * as path from "path";
+import { Type } from "@sinclair/typebox";
+import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
+import {
+  DEFAULT_INVARIANTS,
+  DefaultPermissionChecker,
+  GovernedWriteGate,
+} from "./gate";
+import type { PermissionRule } from "./gate";
+import { EDGE_PREDICATES, NODE_TYPES } from "./model";
+import type { Edge, Node, NodeId } from "./model";
+import type { EdgePatch } from "./store";
+import { queryLineage } from "./lineage";
+import type { LineageDirection } from "./lineage";
+import { serializeSubgraph } from "./query";
+import type { SubgraphQuery } from "./query";
+import { InMemoryAuditStore, SqliteAuditStore } from "./audit";
+import type { AuditStore } from "./audit";
+import { InMemoryGraphStore } from "./store";
+import type { GraphStore } from "./store";
+import { SqliteGraphStore } from "./sqlite_store";
 
 export const PLUGIN_ID = "claw-graph";
 
-export function createPlugin(): ClawGraphPluginDefinition {
+export interface ClawGraphPluginConfig {
+  /** "memory" (default) needs nothing; "sqlite" requires optional peer better-sqlite3. */
+  storage?: "memory" | "sqlite";
+  /** sqlite db file path; default <workspaceDir>/.claw-graph/graph.db. */
+  sqlitePath?: string;
+  /** Write identity for gate/provenance/audit — never taken from tool params. */
+  defaultPrincipal?: string;
+  /** Extra PermissionRules appended in front of the built-in allow base (can tighten). */
+  permissionRules?: PermissionRule[];
+}
+
+const DEFAULT_PRINCIPAL = "role:AgentUser";
+
+// ── TypeBox parameter schemas (tool names and shapes are static) ─────────
+
+const PREDICATE = Type.Union(
+  EDGE_PREDICATES.map((p) => Type.Literal(p)),
+  { description: "typed edge predicate" }
+);
+const NODE_TYPE = Type.Union(
+  NODE_TYPES.map((t) => Type.Literal(t)),
+  { description: "node type" }
+);
+const EDGE_STATUS = Type.Union([Type.Literal("active"), Type.Literal("archived")]);
+const ATTRS = Type.Record(Type.String(), Type.Unknown(), {
+  description: "node attributes (validated per node type by the write gate)",
+});
+
+const graphWriteParams = Type.Union([
+  Type.Object({
+    op: Type.Literal("add-node"),
+    id: Type.String(),
+    type: NODE_TYPE,
+    attrs: ATTRS,
+  }),
+  Type.Object({
+    op: Type.Literal("add-edge"),
+    from: Type.String(),
+    to: Type.String(),
+    predicate: PREDICATE,
+    confidence: Type.Optional(Type.Number({ minimum: 0, maximum: 1 })),
+  }),
+  Type.Object({
+    op: Type.Literal("update-node"),
+    id: Type.String(),
+    attrs: ATTRS,
+  }),
+  Type.Object({
+    op: Type.Literal("update-edge"),
+    from: Type.String(),
+    to: Type.String(),
+    predicate: PREDICATE,
+    status: Type.Optional(EDGE_STATUS),
+    confidence: Type.Optional(Type.Number({ minimum: 0, maximum: 1 })),
+  }),
+]);
+
+const subgraphParams = Type.Object({
+  center: Type.String({ description: "center node id" }),
+  hops: Type.Optional(Type.Number({ default: 1 })),
+  predicates: Type.Optional(Type.Array(PREDICATE, { description: "takes precedence over view" })),
+  view: Type.Optional(Type.Union([Type.Literal("task"), Type.Literal("coordination"), Type.Literal("state")])),
+  maxTokens: Type.Optional(Type.Number()),
+  includeArchived: Type.Optional(Type.Boolean({ default: false })),
+});
+
+const lineageParams = Type.Object({
+  start: Type.String(),
+  direction: Type.Union([Type.Literal("forward"), Type.Literal("backward")]),
+  maxDepth: Type.Optional(Type.Number({ default: 10 })),
+});
+
+const auditReadParams = Type.Object({
+  principal: Type.Optional(Type.String()),
+  action: Type.Optional(Type.Union([Type.Literal("add-node"), Type.Literal("add-edge"), Type.Literal("update-node"), Type.Literal("update-edge")])),
+  entity: Type.Optional(Type.String({ description: "exact entity or glob, e.g. node:task-*" })),
+  from: Type.Optional(Type.String({ description: "ISO time, inclusive" })),
+  to: Type.Optional(Type.String({ description: "ISO time, inclusive" })),
+  limit: Type.Optional(Type.Number({ default: 1000 })),
+});
+
+// ── Plugin runtime: lazy singleton graph + audit + gate ─────────────────
+
+interface GraphRuntime {
+  store: GraphStore;
+  audit: AuditStore;
+  gate: GovernedWriteGate;
+  principal: string;
+}
+
+function buildRuntime(config: ClawGraphPluginConfig, workspaceDir?: string): GraphRuntime {
+  const principal = config.defaultPrincipal ?? DEFAULT_PRINCIPAL;
+  // Config rules run first so they can tighten; built-in base allows the
+  // configured principal's governed add/update (schema/invariant/conflict
+  // stages of the gate still guard every write).
+  const rules: PermissionRule[] = [
+    ...(config.permissionRules ?? []),
+    { id: "plugin-default-add", principal, subject: "*", action: "add-*", allowed: true },
+    { id: "plugin-default-update", principal, subject: "*", action: "update-*", allowed: true },
+  ];
+
+  if (config.storage === "sqlite") {
+    const sqlitePath =
+      config.sqlitePath ?? (workspaceDir ? path.join(workspaceDir, ".claw-graph", "graph.db") : ":memory:");
+    if (!config.sqlitePath && !sqlitePath.startsWith(":memory:")) {
+      fs.mkdirSync(path.dirname(sqlitePath), { recursive: true });
+    }
+    const store = new SqliteGraphStore({ path: sqlitePath });
+    const audit = new SqliteAuditStore(store.dbHandle());
+    return {
+      store,
+      audit,
+      gate: new GovernedWriteGate(store, new DefaultPermissionChecker(rules), DEFAULT_INVARIANTS, audit),
+      principal,
+    };
+  }
+  const audit = new InMemoryAuditStore();
+  const store = new InMemoryGraphStore();
   return {
-    id: PLUGIN_ID,
-    kind: "graph",
-    name: "Claw System Graph",
-    version: "0.2.0",
-    description: "Umbrella system-graph storage/runtime: task-organization, agent-coordination, and state/lineage views with typed edges, subgraph serialization, provenance, and governed evolution",
-    capabilities: ["graph-store", "graph-query", "graph-evolve"],
-    tools: [],
+    store,
+    audit,
+    gate: new GovernedWriteGate(store, new DefaultPermissionChecker(rules), DEFAULT_INVARIANTS, audit),
+    principal,
   };
 }
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function patchOf(params: { status?: "active" | "archived"; confidence?: number }): EdgePatch {
+  const patch: EdgePatch = {};
+  if (params.status !== undefined) patch.status = params.status;
+  if (params.confidence !== undefined) patch.confidence = params.confidence;
+  return patch;
+}
+
+function subjectOfEdge(from: NodeId, to: NodeId, predicate: string): string {
+  return `edge:${from}:${to}:${predicate}`;
+}
+
+// ── Plugin entry ─────────────────────────────────────────────────────────
+
+export default definePluginEntry({
+  id: PLUGIN_ID,
+  name: "Claw System Graph",
+  description: "Umbrella system-graph storage/runtime for OpenClaw agents: task-organization, coordination, and state/lineage views with typed edges, governed writes, and audit",
+
+  register(api: any) {
+    const pluginConfig = (api as { pluginConfig?: Record<string, unknown> }).pluginConfig ?? {};
+    const config: ClawGraphPluginConfig = {
+      storage: pluginConfig.storage === "sqlite" ? "sqlite" : "memory",
+      sqlitePath: typeof pluginConfig.sqlitePath === "string" ? pluginConfig.sqlitePath : undefined,
+      defaultPrincipal: typeof pluginConfig.defaultPrincipal === "string" ? pluginConfig.defaultPrincipal : undefined,
+      permissionRules: Array.isArray(pluginConfig.permissionRules)
+        ? (pluginConfig.permissionRules as PermissionRule[])
+        : undefined,
+    };
+    const workspaceDir = (api.config as { workspaceDir?: string } | undefined)?.workspaceDir;
+    let runtime: GraphRuntime | undefined;
+
+    const rt = (): GraphRuntime => {
+      if (!runtime) runtime = buildRuntime(config, workspaceDir);
+      return runtime;
+    };
+
+    api.registerTool({
+      name: "graph_write",
+      description: "Write into the system graph under the governed write gate (schema, permission, invariant, conflict checks; full rollback on violation). Ops: add-node/add-edge/update-node/update-edge. No deletion — retire edges via update-edge status=archived.",
+      parameters: graphWriteParams,
+      async execute(_toolCallId: string, params: any) {
+        try {
+          const r = rt();
+          const isAdd = (params?.op as string)?.startsWith("add-");
+          const provenance = {
+            actor: r.principal,
+            action: isAdd ? "graph-write" : "graph-update",
+            time: nowIso(),
+            source: "tool:graph_write",
+          };
+          const guard = r.gate.guarded({ principal: r.principal });
+          let entity: string;
+          switch (params.op) {
+            case "add-node": {
+              const node: Node = { id: params.id, type: params.type, attrs: params.attrs, provenance };
+              guard.addNode(node);
+              entity = `node:${params.id}`;
+              break;
+            }
+            case "add-edge": {
+              const edge: Edge = {
+                from: params.from,
+                to: params.to,
+                predicate: params.predicate,
+                status: "active",
+                ...(params.confidence !== undefined ? { confidence: params.confidence } : {}),
+                provenance,
+              };
+              guard.addEdge(edge);
+              entity = subjectOfEdge(params.from, params.to, params.predicate);
+              break;
+            }
+            case "update-node":
+              guard.updateNode(params.id, { attrs: params.attrs });
+              entity = `node:${params.id}`;
+              break;
+            case "update-edge":
+              guard.updateEdge(params.from, params.to, params.predicate, patchOf(params));
+              entity = subjectOfEdge(params.from, params.to, params.predicate);
+              break;
+            default:
+              return { error: `unknown op "${params?.op}"` };
+          }
+          guard.commit();
+          return { ok: true, entity };
+        } catch (e) {
+          return { error: (e as Error).message };
+        }
+      },
+    });
+
+    api.registerTool({
+      name: "graph_query_subgraph",
+      description: "Serialize an undirected neighborhood (±hops) around a center node into deterministic triples, optionally filtered by predicates/view with a maxTokens budget.",
+      parameters: subgraphParams,
+      async execute(_toolCallId: string, params: any) {
+        try {
+          const q: SubgraphQuery = {
+            center: params.center,
+            ...(params.hops !== undefined ? { hops: params.hops } : {}),
+            ...(params.predicates !== undefined ? { predicates: params.predicates } : {}),
+            ...(params.view !== undefined ? { view: params.view } : {}),
+            ...(params.maxTokens !== undefined ? { maxTokens: params.maxTokens } : {}),
+            ...(params.includeArchived !== undefined ? { includeArchived: params.includeArchived } : {}),
+          };
+          const result = serializeSubgraph(rt().store, q);
+          return { triples: result.triples, text: result.text, truncated: result.truncated, edgesTraversed: result.edgesTraversed };
+        } catch (e) {
+          return { error: (e as Error).message };
+        }
+      },
+    });
+
+    api.registerTool({
+      name: "graph_lineage_walk",
+      description: "Walk forward or backward lineage from a start node along state/lineage predicates (produces/derived-from/evidenced-by), cycle-safe and depth-limited.",
+      parameters: lineageParams,
+      async execute(_toolCallId: string, params: any) {
+        try {
+          const result = queryLineage(rt().store, {
+            start: params.start,
+            direction: params.direction as LineageDirection,
+            ...(params.maxDepth !== undefined ? { maxDepth: params.maxDepth } : {}),
+          });
+          return { nodes: result.nodes, edges: result.edges };
+        } catch (e) {
+          return { error: (e as Error).message };
+        }
+      },
+    });
+
+    api.registerTool({
+      name: "graph_audit_read",
+      description: "Read the append-only audit trail of governed writes (who/when/action/entity/before/after). Principals come from the plugin config, never from write payloads.",
+      parameters: auditReadParams,
+      async execute(_toolCallId: string, params: any) {
+        try {
+          return { entries: rt().audit.readAudit(params ?? {}) };
+        } catch (e) {
+          return { error: (e as Error).message };
+        }
+      },
+    });
+
+    api.logger?.info?.("[claw-graph] plugin registered (4 tools)");
+  },
+});
