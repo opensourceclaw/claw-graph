@@ -2,6 +2,22 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.4.0] — 2026-09-03
+
+### Added
+
+v0.4 把 pi agent 插件面从占位 stub 修为真实现：`graphTools: AgentTool[4]`（家族 `<name>Tools` 契约），能力与 openclaw 插件 4 tools 对齐。核心库零行为变更；pi 面零运行时宿主依赖。
+
+- **pi_plugin 真实现**（`pi_plugin/index.ts`，经 `./pi` subpath 暴露）
+  - `graphTools: AgentTool[]`（4 项：graph_write 受控写 + graph_query_subgraph/graph_lineage_walk/graph_audit_read 只读）+ default 导出，供 matrix-pi 式聚合宿主动态 import（`{ graphTools } = await import("claw-graph/pi")`）
+  - 直调 src 门面（GovernedWriteGate/serializeSubgraph/queryLineage/readAudit——纯 TS 库无 bridge 层）；type-only import `@earendil-works/pi-agent-core` → transpile 后零运行时宿主引用（R1 守）
+  - 写身份 = 模块常量 `role:AgentUser`（pi 运行时无 config 通道；与 openclaw 面缺省同值，principal 绝不来自工具参数——v0.2 红线守）；错误经 `run<T>` 编码进 content（直调族形态，与 openclaw return {error} 同构）
+  - 移除占位 `createPiAdapter()`/`PiGraphAdapterStub`（scaffold 完成使命，零库外消费者；3 测试同步为 graphTools 断言）
+- **依赖**：devDep 加 `@earendil-works/pi-agent-core ^0.84.4`（peer optional ^0.84.2 已有；仅类型用）
+- **消费验证**（B2，file: 链接 + vite-node——matrix-pi loader 还原）：`claw-graph/pi` 动态 import → graphTools 4 项真 AgentTool[] + execute 链路（write → subgraph → audit）实测过
+- **文档**：README pi 用法段（file: 消费主路径 + registry tarball ./pi 出口边界注明）
+- **质量基线**：118 tests / 11 files 全绿（vitest 4 + tsc clean）；graphTools 行为链路 + 编码错误语义入 plugin-smoke
+
 ## [0.3.0] — 2026-09-03
 
 ### Added
@@ -64,6 +80,7 @@ MVP：伞形 system-graph 存储核心库，一套 Node/Edge 底层图，供 tas
   - `pi_plugin/index.ts` pi agent adapter scaffold（0.4 里程碑接 AgentTool）
 - **质量基线**：76 tests / 6 files 全绿（vitest 4 + tsc clean），integration 样例图验证"一图多视图"
 
+[0.4.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.4.0
 [0.3.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.3.0
 [0.2.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.2.0
 [0.1.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.1.0
