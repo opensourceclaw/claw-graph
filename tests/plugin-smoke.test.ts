@@ -4,11 +4,12 @@
 // Licensed under the Apache License, Version 2.0
 
 import { readFileSync } from "fs";
+import { join } from "path";
 import { describe, expect, it } from "vitest";
 import pluginEntry from "../src/plugin";
 import { createPiAdapter } from "../pi_plugin/index";
 
-const manifest = JSON.parse(readFileSync(new URL("../openclaw.plugin.json", import.meta.url), "utf8")) as {
+const manifest = JSON.parse(readFileSync(join(process.cwd(), "openclaw.plugin.json"), "utf8")) as {
   activation?: { onStartup?: boolean };
   contracts?: { tools?: string[] };
 };
