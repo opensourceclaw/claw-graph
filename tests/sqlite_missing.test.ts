@@ -33,7 +33,7 @@ describe("R1: core is importable without better-sqlite3 (zero native)", () => {
 
   it("plugin and pi entries import cleanly", () => {
     expect(pluginEntry.id).toBe("claw-graph");
-    expect(graphTools.length).toBe(4);
+    expect(graphTools.length).toBe(6);
   });
 });
 
