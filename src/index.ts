@@ -64,3 +64,11 @@ export { serializeSubgraph } from "./query";
 export type { SubgraphQuery, SubgraphResult, Triple } from "./query";
 export { DEFAULT_LINEAGE_PREDICATES, queryLineage } from "./lineage";
 export type { LineageDirection, LineageEdge, LineageQuery, LineageResult } from "./lineage";
+
+// ── v0.2: audit trail (in-memory + sqlite audit store share no runtime native) ─
+export { InMemoryAuditStore, SqliteAuditStore, matchesFilter } from "./audit";
+export type { AuditEntry, AuditFilter, AuditSnapshot, AuditStore } from "./audit";
+
+// ── v0.2: import/export primitives (sqlite store itself lives under ./sqlite) ─
+export { dumpGraph, loadGraph } from "./dump";
+export type { GraphDump, LoadGraphOptions } from "./dump";

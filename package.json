@@ -1,14 +1,19 @@
 {
   "name": "@opensourceclaw/claw-graph",
-  "version": "0.1.0",
-  "description": "Umbrella system-graph storage layer for System Intelligence (TypeScript): task-organization, agent-coordination, and state/lineage graph with typed edges, subgraph serialization, provenance, and governed evolution",
+  "version": "0.2.0",
+  "description": "Umbrella system-graph storage layer for System Intelligence (TypeScript): task-organization, agent-coordination, and state/lineage graph with typed edges, subgraph serialization, provenance, governed evolution, sqlite persistence, and audit trail",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "exports": {
     ".": "./dist/src/index.js",
     "./plugin": "./dist/src/plugin.js",
-    "./pi": "./pi_plugin/index.ts"
+    "./pi": "./pi_plugin/index.ts",
+    "./sqlite": "./dist/src/sqlite_store.js"
   },
+  "files": [
+    "dist/src/",
+    "pi_plugin/"
+  ],
   "openclaw": {
     "extensions": [
       "./dist/src/plugin.js"
@@ -52,6 +57,18 @@
   },
   "peerDependencies": {
     "@earendil-works/pi-agent-core": "^0.84.2",
+    "better-sqlite3": "^12.11.1",
     "openclaw": ">=2026.3.28"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-agent-core": {
+      "optional": true
+    },
+    "better-sqlite3": {
+      "optional": true
+    },
+    "openclaw": {
+      "optional": true
+    }
   }
 }
