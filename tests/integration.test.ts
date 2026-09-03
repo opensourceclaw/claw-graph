@@ -15,7 +15,7 @@ import {
   validateNode,
 } from "../src/index";
 import pluginEntry from "../src/plugin";
-import { createPiAdapter } from "../pi_plugin/index";
+import { graphTools } from "../pi_plugin/index";
 import type { Edge, Node, Provenance } from "../src/model";
 
 const prov: Provenance = { actor: "role:ArchitectAgent", action: "import", time: "2026-09-03T10:00:00Z" };
@@ -130,7 +130,9 @@ describe("entry points are importable", () => {
     expect(pluginEntry.id).toBe("claw-graph");
   });
 
-  it("pi adapter entry (pi_plugin/index.ts) is importable", () => {
-    expect(createPiAdapter().toolCount).toBe(0);
+  it("pi entry (pi_plugin/index.ts) exports graphTools as AgentTool[]", () => {
+    expect(graphTools.length).toBe(4);
+    expect(graphTools[0].name).toBe("graph_write");
+    expect(typeof graphTools[0].execute).toBe("function");
   });
 });
