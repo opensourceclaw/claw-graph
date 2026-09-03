@@ -60,8 +60,15 @@ export type {
 } from "./gate";
 
 // ── Queries ─────────────────────────────────────────────────────────────
-export { serializeSubgraph } from "./query";
-export type { SubgraphQuery, SubgraphResult, Triple } from "./query";
+export { serializeSubgraph, querySubgraphs } from "./query";
+export type {
+  PerCenterSubgraph,
+  SubgraphQuery,
+  SubgraphResult,
+  SubgraphSetQuery,
+  SubgraphSetResult,
+  Triple,
+} from "./query";
 export { DEFAULT_LINEAGE_PREDICATES, queryLineage } from "./lineage";
 export type { LineageDirection, LineageEdge, LineageQuery, LineageResult } from "./lineage";
 
