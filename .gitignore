@@ -12,6 +12,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+*.tgz
 
 # --- Runtime artifacts (do not commit) ---
 .claw-mem/
@@ -22,8 +23,11 @@ transcripts/
 *.sqlite
 data/
 
-# --- Internal pipeline state (do not commit to public repo) ---
+# --- Internal pipeline state (do not commit) ---
 .devclaw/
+# inbox/ carries per-stage task files & receipts (family hygiene): never track it.
+# Prevents accidental `git add -A` pollution and future public-repo drift.
+inbox/
 
 # Temp / logs
 *.log
