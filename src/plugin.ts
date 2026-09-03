@@ -23,8 +23,9 @@ import type { Edge, Node, NodeId } from "./model";
 import type { EdgePatch } from "./store";
 import { queryLineage } from "./lineage";
 import type { LineageDirection } from "./lineage";
-import { serializeSubgraph } from "./query";
-import type { SubgraphQuery } from "./query";
+import { querySubgraphs, serializeSubgraph } from "./query";
+import type { SubgraphQuery, SubgraphSetQuery } from "./query";
+import { findCommunities } from "./community";
 import { InMemoryAuditStore, SqliteAuditStore } from "./audit";
 import type { AuditStore } from "./audit";
 import { InMemoryGraphStore } from "./store";
@@ -103,6 +104,23 @@ const lineageParams = Type.Object({
   start: Type.String(),
   direction: Type.Union([Type.Literal("forward"), Type.Literal("backward")]),
   maxDepth: Type.Optional(Type.Number({ default: 10 })),
+});
+
+const queryMultiParams = Type.Object({
+  centers: Type.Array(Type.String(), {
+    description: "center node ids; query order = output order (duplicates deduped, first occurrence kept)",
+  }),
+  hops: Type.Optional(Type.Number({ default: 1 })),
+  predicates: Type.Optional(Type.Array(PREDICATE, { description: "takes precedence over view" })),
+  view: Type.Optional(Type.Union([Type.Literal("task"), Type.Literal("coordination"), Type.Literal("state")])),
+  maxTokens: Type.Optional(Type.Number({ description: "global budget across the concatenated per-center text" })),
+  includeArchived: Type.Optional(Type.Boolean({ default: false })),
+});
+
+const communityParams = Type.Object({
+  minimumSize: Type.Optional(
+    Type.Number({ default: 1, description: "drop components smaller than this; isolated nodes are size-1 by default" })
+  ),
 });
 
 const auditReadParams = Type.Object({
@@ -307,6 +325,53 @@ export default definePluginEntry({
       },
     });
 
-    api.logger?.info?.("[claw-graph] plugin registered (4 tools)");
+    api.registerTool({
+      name: "graph_query_multi",
+      description:
+        "Read-only: query subgraph sets around multiple center nodes at once — one block per center in query order (hop attribution stays per center), shared edges kept in every block, global maxTokens budget across the concatenated text. No writes.",
+      parameters: queryMultiParams,
+      async execute(_toolCallId: string, params: any) {
+        try {
+          const q: SubgraphSetQuery = {
+            centers: params.centers,
+            ...(params.hops !== undefined ? { hops: params.hops } : {}),
+            ...(params.predicates !== undefined ? { predicates: params.predicates } : {}),
+            ...(params.view !== undefined ? { view: params.view } : {}),
+            ...(params.maxTokens !== undefined ? { maxTokens: params.maxTokens } : {}),
+            ...(params.includeArchived !== undefined ? { includeArchived: params.includeArchived } : {}),
+          };
+          const result = querySubgraphs(rt().store, q);
+          return {
+            subgraphs: result.subgraphs,
+            truncated: result.truncated,
+            uniqueEdgesTraversed: result.uniqueEdgesTraversed,
+            totalEdgesTraversed: result.totalEdgesTraversed,
+          };
+        } catch (e) {
+          return { error: (e as Error).message };
+        }
+      },
+    });
+
+    api.registerTool({
+      name: "graph_community",
+      description:
+        "Read-only: list connected-component clusters over active typed edges (coarse community read — archived edges disconnect, directionality irrelevant, isolated nodes are size-1 components). No writes.",
+      parameters: communityParams,
+      async execute(_toolCallId: string, params: any) {
+        try {
+          return {
+            communities: findCommunities(
+              rt().store,
+              params?.minimumSize !== undefined ? { minimumSize: params.minimumSize } : undefined
+            ),
+          };
+        } catch (e) {
+          return { error: (e as Error).message };
+        }
+      },
+    });
+
+    api.logger?.info?.("[claw-graph] plugin registered (6 tools)");
   },
 });
