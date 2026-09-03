@@ -2,6 +2,20 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.6.0] — 2026-09-04
+
+### Added
+
+v0.6 是 agent tool 化版：v0.5 的库查询能力（`querySubgraphs` multi-center / `findCommunities`）正式交到 **openclaw + pi 双插件 agent 工具面**——两只读 tool。纯 additive（v0.5 库 API 与双面既有 4 tools 零改动）、无新依赖、只读面（库函数纯读复用，结构上无写路径）。
+
+- **openclaw 插件面 4→6 tools**（`src/plugin.ts`，尾序追加在既有 4 tools 后）
+  - `graph_query_multi`（包 `querySubgraphs`）：`centers: string[]` **必填**（TypeBox Array，查询序 = 输出块序、重复去重保首现位）+ `hops?/predicates?/view?/maxTokens?/includeArchived?` 透传 → `{subgraphs:[{center,triples,text,truncated,edgesTraversed}], truncated, uniqueEdgesTraversed, totalEdgesTraversed}`（共享边逐块保留 + 报告层 union/Σ 去重度量；text 全局预算渲染）
+  - `graph_community`（包 `findCommunities`）：`minimumSize?` → `{communities:[{id,nodes,edgeCount,size}]}`（active 连通分量粗读：archived 断开、方向性无关、孤立 = size-1）
+  - manifest `contracts.tools` 4→6 + description 同步；register 日志 6 tools
+- **pi 插件面 graphTools 4→6**（`pi_plugin/index.ts`）：同 2 tool 按声明镜像（schema 双份 + 注释互指更新 6-tool surface）；两 tool execute 走 pi 模块单例 runtime；头注释版本 0.4.0 遗留**正位 0.6.0**（v0.5 纯库增量未 touch pi 文件所致）
+- **只读硬项实证**（plugin-smoke 双侧）：read-only tool「execute 前后数据面全量快照恒等 + audit 零新增」；另含 6-tool 名单断言 + 双侧 schema JSON 等值（防 mirror drift）
+- **质量基线**：148 tests / 14 files 全绿（vitest 4 + tsc clean）
+
 ## [0.5.0] — 2026-09-03
 
 ### Added
@@ -102,6 +116,7 @@ MVP：伞形 system-graph 存储核心库，一套 Node/Edge 底层图，供 tas
   - `pi_plugin/index.ts` pi agent adapter scaffold（0.4 里程碑接 AgentTool）
 - **质量基线**：76 tests / 6 files 全绿（vitest 4 + tsc clean），integration 样例图验证"一图多视图"
 
+[0.6.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.6.0
 [0.5.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.5.0
 [0.4.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.4.0
 [0.3.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.3.0

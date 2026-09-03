@@ -1,10 +1,10 @@
-// claw-graph v0.5.0 — openclaw plugin entry: definePluginEntry + first agent tools
+// claw-graph v0.6.0 — openclaw plugin entry: definePluginEntry + six agent tools
 //
 // SDK-conformant plugin surface (claw-mem/claw-ctx pattern): tools are the
-// only exposure — read-only (subgraph/lineage/audit) + one gate-governed
-// write tool. dump/load and sqlite path management stay out of the tool
-// surface. The core library (src/index.ts) never imports this module, so the
-// library stays free of openclaw at runtime.
+// only exposure — read-only (subgraph/lineage/audit/multi/community) + one
+// gate-governed write tool. dump/load and sqlite path management stay out of
+// the tool surface. The core library (src/index.ts) never imports this
+// module, so the library stays free of openclaw at runtime.
 //
 // Licensed under the Apache License, Version 2.0
 
