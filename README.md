@@ -19,6 +19,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
+- ✅ **0.6.0 — agent tooling** (2026-09-04). `graph_query_multi` (multi-center subgraph sets) and `graph_community` (connected-component clusters) join **both agent surfaces** — openclaw plugin 6 tools + pi `graphTools` 6, both appended read-only (five pure reads + one governed write); manifest `contracts.tools` 6. Purely additive; evolution propositions stay library-only.
 - ✅ **0.5.0 — query enhance + evolution lite** (2026-09-03). `querySubgraphs` multi-center sets (per-center attribution, report-level dedup), `findCommunities` active-edge connected components (coarse cluster read), `EvolutionStore` governed propositions (own channel, three-state, structurally no auto-apply). Purely additive library API.
 - ✅ **0.4.0 — pi agent plugin real** (2026-09-03). `graphTools: AgentTool[4]` for pi aggregation hosts via the `./pi` subpath — the same capability surface as the OpenClaw plugin's four tools, direct library calls (no bridge), zero host runtime dependency (type-only imports), write principal a module constant (`role:AgentUser`).
 - ✅ **0.3.0 — plugin-first** (2026-09-03). `openclaw` plugin entry (`definePluginEntry`, CJS→ESM SDK boundary), 4 governed agent tools with TypeBox parameter schemas (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`), manifest `activation.onStartup` + `contracts.tools`, verified end-to-end against a real `openclaw` runtime in a profile-isolated install.
@@ -27,19 +28,19 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Consumption
 
-### As an OpenClaw plugin (agents get the 4 graph tools)
+### As an OpenClaw plugin (agents get the 6 graph tools)
 
 ```sh
 # build, then install the tarball into a profile (isolated runtime; zero pollution of other configs)
 npm run build
 npm pack
-openclaw --profile <name> plugins install claw-graph-0.4.0.tgz \
+openclaw --profile <name> plugins install claw-graph-0.6.0.tgz \
   --force --accept-capabilities
 ```
 
 - `activation.onStartup: true` in `openclaw.plugin.json` makes the plugin load at gateway startup —
   no per-run tool registration needed. Verify with `openclaw --profile <name> plugins inspect claw-graph --runtime --json`
-  (expect `status: "loaded"` and the 4 `toolNames` listed).
+  (expect `status: "loaded"` and the 6 `toolNames` listed).
 - The manifest also declares `contracts.tools` (exact tool-name contract) and `configSchema`.
 
 ### Plugin configuration
@@ -59,8 +60,10 @@ openclaw --profile <name> plugins install claw-graph-0.4.0.tgz \
 | `graph_query_subgraph` | serialize a neighborhood (`center` ± `hops`, optional `view`) to subject/predicate/object triples |
 | `graph_lineage_walk` | walk causal lineage (forward/backward) over `derived-from` / `evidenced-by` style predicates |
 | `graph_audit_read` | read the audit log (who/action/entity/when), optionally filtered by action/entity |
+| `graph_query_multi` | read-only, multi-center: serialize a subgraph **set** around `centers: string[]` (required) — one block per center in query order (hop attribution per center, shared edges kept per block), report-level dedup via `uniqueEdgesTraversed` vs `totalEdgesTraversed`, global `maxTokens` budget |
+| `graph_community` | read-only, coarse cluster read: connected components over active edges — archived edges disconnect, directionality irrelevant, isolated nodes are size-1; optional `minimumSize` filter |
 
-The graph is exposed through these four tools only; there is no dump/load surface.
+The graph is exposed through these six tools only; there is no dump/load surface.
 
 ### As a TypeScript library
 
@@ -79,8 +82,9 @@ import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLi
 ### As a pi agent plugin (matrix-pi style aggregation hosts)
 
 The `./pi` subpath exposes `graphTools: AgentTool[]` — the same capability surface as the OpenClaw
-plugin's four tools (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`),
-calling the `src` facades directly (no bridge). Write identity is the module constant `role:AgentUser`
+plugin's six tools (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`
+/ `graph_query_multi` / `graph_community`), calling the `src` facades directly (no bridge).
+Write identity is the module constant `role:AgentUser`
 (the pi runtime has no config channel; principals never come from tool parameters).
 
 ```sh
