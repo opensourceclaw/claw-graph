@@ -17,6 +17,8 @@ export interface GraphReader {
 export interface GraphStore extends GraphReader {
   /** Open a transaction. Only one transaction may be open at a time. */
   beginTx(): GraphTransaction;
+  /** All nodes (v0.2 addition: dump/import + sqlite restore verification need node enumeration). */
+  nodes(): Iterable<Node>;
   /** All edges (active and archived). */
   edges(): Iterable<Edge>;
   /** Edges originating at id. */
@@ -63,7 +65,7 @@ interface TxState {
  * governed write gate (src/gate.ts) as the normal entry point.
  */
 export class InMemoryGraphStore implements GraphStore {
-  private readonly nodes = new Map<NodeId, Node>();
+  private readonly nodeById = new Map<NodeId, Node>();
   private readonly edgeByKey = new Map<string, Edge>();
   /** Indexes store edge keys only; edgeByKey stays the single source of truth. */
   private readonly outIndex = new Map<NodeId, string[]>();
@@ -91,11 +93,15 @@ export class InMemoryGraphStore implements GraphStore {
   }
 
   getNode(id: NodeId): Node | undefined {
-    return this.nodes.get(id);
+    return this.nodeById.get(id);
   }
 
   getEdge(from: NodeId, to: NodeId, predicate: EdgePredicate): Edge | undefined {
     return this.edgeByKey.get(edgeKey(from, to, predicate));
+  }
+
+  *nodes(): Iterable<Node> {
+    for (const n of this.nodeById.values()) yield n;
   }
 
   *edges(): Iterable<Edge> {
@@ -119,10 +125,10 @@ export class InMemoryGraphStore implements GraphStore {
   // ── Private tx internals ───────────────────────────────────────────────
 
   private txAddNode(tx: TxState, node: Node): void {
-    if (this.nodes.has(node.id)) {
+    if (this.nodeById.has(node.id)) {
       throw new DuplicateWriteError(`node "${node.id}" already exists`);
     }
-    this.nodes.set(node.id, node);
+    this.nodeById.set(node.id, node);
     tx.undoLog.push({ kind: "add-node", id: node.id });
   }
 
@@ -138,11 +144,11 @@ export class InMemoryGraphStore implements GraphStore {
   }
 
   private txUpdateNode(tx: TxState, id: NodeId, patch: NodePatch): void {
-    const prev = this.nodes.get(id);
+    const prev = this.nodeById.get(id);
     if (!prev) {
       throw new DuplicateWriteError(`node "${id}" does not exist`);
     }
-    this.nodes.set(id, { ...prev, attrs: patch.attrs });
+    this.nodeById.set(id, { ...prev, attrs: patch.attrs });
     tx.undoLog.push({ kind: "update-node", id, prev });
   }
 
@@ -168,13 +174,13 @@ export class InMemoryGraphStore implements GraphStore {
       const op = tx.undoLog[i];
       switch (op.kind) {
         case "add-node":
-          this.nodes.delete(op.id);
+          this.nodeById.delete(op.id);
           break;
         case "add-edge":
           this.deleteEdge(op.key);
           break;
         case "update-node":
-          this.nodes.set(op.id, op.prev);
+          this.nodeById.set(op.id, op.prev);
           break;
         case "update-edge":
           this.edgeByKey.set(op.key, op.prev);
