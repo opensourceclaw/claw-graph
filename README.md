@@ -19,6 +19,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
+- ✅ **0.5.0 — query enhance + evolution lite** (2026-09-03). `querySubgraphs` multi-center sets (per-center attribution, report-level dedup), `findCommunities` active-edge connected components (coarse cluster read), `EvolutionStore` governed propositions (own channel, three-state, structurally no auto-apply). Purely additive library API.
 - ✅ **0.4.0 — pi agent plugin real** (2026-09-03). `graphTools: AgentTool[4]` for pi aggregation hosts via the `./pi` subpath — the same capability surface as the OpenClaw plugin's four tools, direct library calls (no bridge), zero host runtime dependency (type-only imports), write principal a module constant (`role:AgentUser`).
 - ✅ **0.3.0 — plugin-first** (2026-09-03). `openclaw` plugin entry (`definePluginEntry`, CJS→ESM SDK boundary), 4 governed agent tools with TypeBox parameter schemas (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`), manifest `activation.onStartup` + `contracts.tools`, verified end-to-end against a real `openclaw` runtime in a profile-isolated install.
 - ✅ **0.2.0 — governed store core** (2026-09-03). Graph model runtime with typed nodes/edges (14 predicates), one store three views, subgraph serialization, lineage walks, provenance-carrying writes, governed evolution gate (schema → permission → invariant → conflict), sqlite persistence + audit store (optional peer), public TS entry points (`src/index.ts`, `src/plugin.ts`, `src/sqlite_store.ts`, `pi_plugin/index.ts`).
@@ -96,6 +97,43 @@ const { graphTools } = await import("claw-graph/pi"); // spread into your host's
   type-only).
 - **Registry tarballs do not ship `src/`** (narrowed `files` whitelist), so `./pi` is out of scope for
   registry consumers — this matches the claw-mem/claw-ctx family convention.
+
+### Query & evolution APIs (v0.5, library-only)
+
+```ts
+import { querySubgraphs, findCommunities, InMemoryEvolutionStore } from "@opensourceclaw/claw-graph";
+
+// multi-center subgraph set — one block per center, hop attribution per center
+const set = querySubgraphs(store, { centers: ["task-1", "agent-a"], hops: 1 });
+set.subgraphs[0].center;                       // "task-1"
+set.uniqueEdgesTraversed;                      // union of edges (shared counted once)
+set.totalEdgesTraversed;                       // sum (diff = overlap across centers)
+
+// connected-component clusters over active edges (coarse read, not graph-DB
+// community detection); isolated nodes are size-1 components by default
+findCommunities(store, { minimumSize: 2 });
+
+// governed evolution propositions — recorded, never auto-applied
+const evo = new InMemoryEvolutionStore();
+const p = evo.propose({ title, summary, evidence, proposedEdits }, { principal: "role:AgentUser" });
+evo.accept(p.id, { principal: "role:ArchitectAgent" });
+```
+
+- `querySubgraphs`: shared edges deliberately appear in **every** block that
+  reaches them (context for multi-entity queries); `uniqueEdgesTraversed` vs
+  `totalEdgesTraversed` measures that overlap. `maxTokens` truncates the
+  concatenated blocks globally in query order.
+- `findCommunities`: archived edges disconnect; directionality is irrelevant
+  (one stored edge connects its endpoints). Explicit connected components —
+  not LPA/spectral community detection.
+- `EvolutionStore` (with a sqlite twin over the graph db handle): proposals
+  live in their **own channel** — never graph entities, never audit records,
+  never in `dumpGraph`. Three states (`open` → `accepted`/`rejected`,
+  terminal), full `history` accountability chain with explicit principals.
+  **No apply path exists** and `proposedEdits` is descriptive text — adopting
+  an accepted proposal means executing its intent yourself through the
+  governed write gate (`GovernedWriteGate`). The library cannot evolve the
+  graph on its own (charter Non-Goal).
 
 ## Roles (devclaw inbox protocol)
 
