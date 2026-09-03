@@ -19,6 +19,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
+- ✅ **0.4.0 — pi agent plugin real** (2026-09-03). `graphTools: AgentTool[4]` for pi aggregation hosts via the `./pi` subpath — the same capability surface as the OpenClaw plugin's four tools, direct library calls (no bridge), zero host runtime dependency (type-only imports), write principal a module constant (`role:AgentUser`).
 - ✅ **0.3.0 — plugin-first** (2026-09-03). `openclaw` plugin entry (`definePluginEntry`, CJS→ESM SDK boundary), 4 governed agent tools with TypeBox parameter schemas (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`), manifest `activation.onStartup` + `contracts.tools`, verified end-to-end against a real `openclaw` runtime in a profile-isolated install.
 - ✅ **0.2.0 — governed store core** (2026-09-03). Graph model runtime with typed nodes/edges (14 predicates), one store three views, subgraph serialization, lineage walks, provenance-carrying writes, governed evolution gate (schema → permission → invariant → conflict), sqlite persistence + audit store (optional peer), public TS entry points (`src/index.ts`, `src/plugin.ts`, `src/sqlite_store.ts`, `pi_plugin/index.ts`).
 - ✅ **0.1.0 — scaffolded** (2026-09-03). Founding charter at `docs/plan/claw-graph-charter.md`.
@@ -31,7 +32,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 # build, then install the tarball into a profile (isolated runtime; zero pollution of other configs)
 npm run build
 npm pack
-openclaw --profile <name> plugins install claw-graph-0.3.0.tgz \
+openclaw --profile <name> plugins install claw-graph-0.4.0.tgz \
   --force --accept-capabilities
 ```
 
@@ -72,7 +73,29 @@ import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLi
 ```
 
 - Memory backend needs no native module; `better-sqlite3` is an **optional peer** — install it only when you need sqlite persistence (`SqliteGraphStore` throws a hint-laden error if it is absent).
-- Runtime artifacts live in `dist/src/`; `pi_plugin/index.ts` is a scaffold adapter entry for the PI runtime.
+- Runtime artifacts live in `dist/src/`; the pi agent runtime entry lives in `pi_plugin/` (the `./pi` subpath — next section).
+
+### As a pi agent plugin (matrix-pi style aggregation hosts)
+
+The `./pi` subpath exposes `graphTools: AgentTool[]` — the same capability surface as the OpenClaw
+plugin's four tools (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`),
+calling the `src` facades directly (no bridge). Write identity is the module constant `role:AgentUser`
+(the pi runtime has no config channel; principals never come from tool parameters).
+
+```sh
+# file: dependency on the cloned repo — the TS loader (vite-node/tsx) transpiles on the fly
+npm i -D claw-graph@file:../../../claw-graph
+```
+
+```ts
+const { graphTools } = await import("claw-graph/pi"); // spread into your host's ALL_TOOLS
+```
+
+- **file: consumption is the supported path** — it ships the full source tree including `pi_plugin/`;
+  the pi tool list carries zero runtime host dependency (all `@earendil-works/pi-agent-core` imports are
+  type-only).
+- **Registry tarballs do not ship `src/`** (narrowed `files` whitelist), so `./pi` is out of scope for
+  registry consumers — this matches the claw-mem/claw-ctx family convention.
 
 ## Roles (devclaw inbox protocol)
 
