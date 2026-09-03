@@ -1,0 +1,66 @@
+// claw-graph v0.1.0 — Library entry: umbrella system-graph storage/runtime
+//
+// One underlying graph; three projection views (task / coordination / state)
+// as predicate-family query facets. Exports the core API surface:
+// model + schema validation, governed write gate, subgraph serialization,
+// and lineage primitives. Plugin entry lives in ./plugin.js (openclaw kit),
+// pi adapter scaffold in pi_plugin/ (package exports).
+//
+// Licensed under the Apache License, Version 2.0
+
+// ── Model (ADT + predicate registry + TypeBox schema) ───────────────────
+export {
+  EDGE_PREDICATES,
+  NODE_TYPES,
+  NodeTypeSchemas,
+  PREDICATE_DEFS,
+  VIEWS,
+  edgeKey,
+  validateEdge,
+  validateNode,
+  viewOf,
+} from "./model";
+export type {
+  Edge,
+  EdgePredicate,
+  EdgeStatus,
+  EdgeValidationContext,
+  Node,
+  NodeId,
+  NodeType,
+  PredicateDef,
+  Provenance,
+  ValidationResult,
+  ViewName,
+} from "./model";
+
+// ── Store (in-memory, undo-log transactions) ────────────────────────────
+export { DuplicateWriteError, InMemoryGraphStore } from "./store";
+export type { EdgePatch, GraphReader, GraphStore, GraphTransaction, NodePatch } from "./store";
+
+// ── Governed write gate (schema → permission → invariant → conflict) ────
+export {
+  DEFAULT_INVARIANTS,
+  DefaultPermissionChecker,
+  GovernedWriteGate,
+  GraphWriteError,
+  globToRegExp,
+  subjectOf,
+} from "./gate";
+export type {
+  GateStage,
+  GraphAction,
+  GraphInvariant,
+  GuardedWrite,
+  PermissionChecker,
+  PermissionRule,
+  Violation,
+  WriteContext,
+  WriteOp,
+} from "./gate";
+
+// ── Queries ─────────────────────────────────────────────────────────────
+export { serializeSubgraph } from "./query";
+export type { SubgraphQuery, SubgraphResult, Triple } from "./query";
+export { DEFAULT_LINEAGE_PREDICATES, queryLineage } from "./lineage";
+export type { LineageDirection, LineageEdge, LineageQuery, LineageResult } from "./lineage";
