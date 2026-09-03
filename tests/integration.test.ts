@@ -14,7 +14,7 @@ import {
   queryLineage,
   validateNode,
 } from "../src/index";
-import { createPlugin } from "../src/plugin";
+import pluginEntry from "../src/plugin";
 import { createPiAdapter } from "../pi_plugin/index";
 import type { Edge, Node, Provenance } from "../src/model";
 
@@ -127,7 +127,7 @@ describe("entry points are importable", () => {
   });
 
   it("plugin entry (src/plugin.ts) is importable", () => {
-    expect(createPlugin().id).toBe("claw-graph");
+    expect(pluginEntry.id).toBe("claw-graph");
   });
 
   it("pi adapter entry (pi_plugin/index.ts) is importable", () => {
