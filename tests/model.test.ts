@@ -107,7 +107,7 @@ describe("validateEdge (typed Edge ADT)", () => {
   });
 
   it("rejects invalid status and out-of-range confidence", () => {
-    const bad = { ...edge("task-a", "task-b", "depends-on"), status: "gone" };
+    const bad = { ...edge("task-a", "task-b", "depends-on"), status: "gone" } as unknown as Edge;
     expect(validateEdge(bad).valid).toBe(false);
     expect(validateEdge({ ...edge("a", "b", "depends-on"), confidence: 1.5 }).valid).toBe(false);
   });
