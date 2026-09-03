@@ -1,0 +1,46 @@
+{
+  "name": "@opensourceclaw/claw-graph",
+  "version": "0.1.0",
+  "description": "Umbrella system-graph storage layer for System Intelligence (TypeScript): task-organization, agent-coordination, and state/lineage graph with typed edges, subgraph serialization, provenance, and governed evolution",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": "./dist/src/index.js",
+    "./plugin": "./dist/src/plugin.js",
+    "./pi": "./pi_plugin/index.ts"
+  },
+  "openclaw": {
+    "extensions": ["./dist/src/plugin.js"],
+    "compat": {
+      "pluginApi": ">=2026.3.28",
+      "minGatewayVersion": "2026.3.28"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src/ tests/ --ext .ts",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\""
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@sinclair/typebox": "^0.34.52",
+    "@types/node": "^20.0.0",
+    "@vitest/coverage-v8": "^4.1.6",
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.9"
+  },
+  "keywords": ["graph", "system-intelligence", "multi-agent", "llm", "openclaw"],
+  "author": "Peter Cheng",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "^0.84.2",
+    "openclaw": ">=2026.3.28"
+  }
+}

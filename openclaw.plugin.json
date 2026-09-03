@@ -1,0 +1,17 @@
+{
+  "id": "claw-graph",
+  "version": "0.1.0",
+  "kind": "graph",
+  "name": "Claw System Graph",
+  "description": "Umbrella system-graph storage/runtime for System Intelligence: task-organization graph, agent-coordination graph, and runtime-state/lineage graph with typed edges, serialized-subgraph query, provenance, and governed evolution",
+  "author": "OpenClaw Team",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/opensourceclaw/claw-graph"
+  },
+  "capabilities": ["graph-store", "graph-query", "graph-evolve"],
+  "contracts": {
+    "tools": []
+  }
+}

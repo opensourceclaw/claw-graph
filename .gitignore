@@ -1,0 +1,32 @@
+# --- OS / IDE ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- Node / TypeScript ---
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# --- Runtime artifacts (do not commit) ---
+.claw-mem/
+.claw-mem-index/
+memory/
+transcripts/
+*.db
+*.sqlite
+data/
+
+# --- Internal pipeline state (do not commit to public repo) ---
+.devclaw/
+
+# Temp / logs
+*.log
+*.tmp
+.cache/
+results/
