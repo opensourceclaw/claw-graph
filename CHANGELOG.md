@@ -2,6 +2,24 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.7.0] — 2026-09-04
+
+### Added
+
+v0.7 是治理对接版：devclaw canonical role-map **导出 adapter**（角色→图锚点受管导入）+ claw-gov permission matrix **structural adapter**（gate 权限后端可插拔注入）。纯 additive——双插件 6-tool 面、NODE_TYPES/NodeTypeSchemas/PREDICATE_DEFS/已发库 API **零改动**，无新依赖；role-map 导入与 gov 后端两条授权路径各自 default-deny 闭环测试。
+
+- **role-map adapter**（新 `src/role_map/role-map.ts` + `devclaw-snapshot.ts`，index umbrella export）
+  - `RoleMapSnapshot` 契约（D2）：`personas`（hand-mirror devclaw PERSONA_TO_ROLE，5 persona 全单元素）+ `stageRoles`（STAGE_TO_ROLE，9 stage）+ `version`（devclaw 源版本引用，写 `provenance.source`）
+  - `DEVCLAW_ROLE_MAP_SNAPSHOT` fixture（v9.0.0-rc.25, ADR-008）：手镜像 + 头注释互指 devclaw role.ts；漂移防线 = fixture + smoke key 断言（5/9/值点检 friday→Architect、PLAN→Architect、RELEASE→Releaser）+ README 刷新路径
+  - `generateRoleMapWrites(snapshot, {time?})`：**C2 锚点图、零 NODE_TYPES 改动**——persona → agent（`persona:friday` attrs{name, role}）、role 锚点 → agent（`role:Architect`）、stage 锚点 → artifact（`stage:PLAN` kind:"stage"）；has-capability 链 persona→role + role→stage；全确定性排序；provenance{actor: ROLE_MAP_PRINCIPAL, action:"import", source: version}
+  - `ROLE_MAP_PRINCIPAL = "role:graph-gov-adapter"` 模块常量（永不取参数/快照）+ `roleMapPermissionRules()` 单白名单（subject"*" action"add-*"）→ 导入经既有 GovernedWriteGate 全程（schema/permission/conflict/audit 零新增）；其它 principal 同 ops 全拒；重导同快照 = DuplicateWriteError → **conflict 拒绝（非 upsert）**，回滚保首导完整
+  - **查询可达（goal 3）**：coordination view hops2 一条链 friday→Architect→stage 锚点——库面 serializeSubgraph/querySubgraphs + 工具面 `graph_query_subgraph` 双侧实证；只读回归「查询前后 dumpGraph 恒等 + audit 零新增」
+- **gov adapter**（新 `src/gov_adapter.ts`，index umbrella export）
+  - `govPermissionChecker(matrix: GovMatrixLike, opts?) → PermissionChecker`：structural 注入复用 gate 注入点；`GovMatrixLike` duck-typed（**零 claw-gov import**）——grep 守卫测试锁 src/** 无包名 import 字面量 + package.json dependencies/devDependencies 无 claw-gov；fake matrix 本地实现（同 shape）锁契约、**不进 devDep**
+  - `roleFor` 默认剥 `role:` 前缀（role:ArchitectAgent → AgentRole 空间直通）；**未知 principal（role:AgentUser 等非 AgentRole）→ 矩阵 exact-match 落空 → default deny**（安全失败显式测试）
+  - `resourceFor` 默认类型级归约：`node:*`→`graph:node`、`edge:*`→`graph:edge`（gov matrix 无 glob → 矩阵管类型级大闸，细粒度留 DefaultPermissionChecker）；action 直通 GraphAction 4 值；`{allowed, reason}` 透传；矩阵配置落宿主面（组合例 + E9 提示见 README）
+- **质量基线**：190 tests / 18 files 全绿（vitest 4 + tsc clean）；index umbrella 新 export 与 build 后 dist 一致核验；版本四处 0.6.0→0.7.0
+
 ## [0.6.0] — 2026-09-04
 
 ### Added
@@ -116,6 +134,7 @@ MVP：伞形 system-graph 存储核心库，一套 Node/Edge 底层图，供 tas
   - `pi_plugin/index.ts` pi agent adapter scaffold（0.4 里程碑接 AgentTool）
 - **质量基线**：76 tests / 6 files 全绿（vitest 4 + tsc clean），integration 样例图验证"一图多视图"
 
+[0.7.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.7.0
 [0.6.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.6.0
 [0.5.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.5.0
 [0.4.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.4.0

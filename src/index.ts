@@ -97,3 +97,12 @@ export type { AuditEntry, AuditFilter, AuditSnapshot, AuditStore } from "./audit
 // ── v0.2: import/export primitives (sqlite store itself lives under ./sqlite) ─
 export { dumpGraph, loadGraph } from "./dump";
 export type { GraphDump, LoadGraphOptions } from "./dump";
+
+// ── v0.7: role-map adapter (devclaw snapshot contract + governed import) ──
+export { ROLE_MAP_PRINCIPAL, generateRoleMapWrites, roleMapPermissionRules } from "./role_map/role-map";
+export type { RoleMapEntry, RoleMapSnapshot, StageRoleEntry } from "./role_map/role-map";
+export { DEVCLAW_ROLE_MAP_SNAPSHOT } from "./role_map/devclaw-snapshot";
+
+// ── v0.7: gov adapter (structural, duck-typed — zero claw-gov import) ────
+export { govPermissionChecker } from "./gov_adapter";
+export type { GovCheckerOptions, GovMatrixLike } from "./gov_adapter";
