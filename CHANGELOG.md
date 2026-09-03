@@ -2,6 +2,28 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.5.0] — 2026-09-03
+
+### Added
+
+v0.5 是 self-contained 查询增强 + evolution 轻版：multi-center 子图查询、连通分量粗读、受治理的 evolution propositions（独立通道，结构性不自动 apply）。纯 additive——双插件面与全部已发库 API 零改动，无新依赖。
+
+- **multi-center 查询**（`src/query.ts`，v0.5 增量）
+  - `querySubgraphs(store, {centers, hops?, predicates?, view?, maxTokens?, includeArchived?})` → `SubgraphSetResult`：逐 center 独立 undirected BFS（hop 归因到各自中心），每 center 一个 `PerCenterSubgraph{center, triples, text, truncated, edgesTraversed}`
+  - 共享边跨 center **保留**（多实体查询的上下文归因）——去重在报告层：`uniqueEdgesTraversed`（edgeKey union）vs `totalEdgesTraversed`（Σ），差 = 冗余度量
+  - token 预算 = 全局串接截断（块序 = centers 输入序；逐块渲染共享一个 char 预算，非均分）
+  - 内部管线（BFS/候选收集/过滤/渲染）提取共享；`serializeSubgraph` 行为不变
+- **连通分量粗读**（新 `src/community.ts`）
+  - `findCommunities(store, {minimumSize?})` → `GraphCommunity{id, nodes, edgeCount, size}[]`：union-find（原生，O(V+E α)）over **active** 边，无向（方向性无关——symmetric/inverse 不物化反边）；archived 边断开
+  - 孤立 node = size-1 分量（minimumSize 过滤交调用方）；确定性排序（分量按最小 node id）；显式 connected-component 粗读、非 graph-DB 社区检测
+- **evolution propositions 轻版**（新 `src/evolution.ts`）
+  - `EvolutionStore` 独立通道：`propose` → open；`accept`/`reject` → 终态（不可逆）；`get`/`list(status?/principal?/from?/to?/limit?)`；全生命周期走 `history` 问责链（proposed/accepted/rejected × principal × time，principal 必填显式）
+  - 三态无 pending；reopen 不设（重提新 prop）；proposition 不进 graph 主数据/dump、不走 graph gate（非图写）
+  - **结构性不自动 apply**：无 apply 方法 + `proposedEdits` 为描述性文本（无可执行 ops 结构）；采纳 = 外部读 accepted 后自行经 governed write gate 执行——守 charter「不做自主演化」
+  - `SqliteEvolutionStore` 持久 twin：共享 graph db handle，`propositions` 表 IF NOT EXISTS 建表不 bump user_version（v0.4 db 原地升级无迁移）
+- **exports 增量**（`src/index.ts`）：querySubgraphs/findCommunities/EvolutionStore 双实现 + 全部类型
+- **质量基线**：143 tests / 14 files 全绿（vitest 4 + tsc clean）；evolution 全生命周期「dumpGraph 恒等 + graph audit 零新增」硬项实证
+
 ## [0.4.0] — 2026-09-03
 
 ### Added
@@ -80,6 +102,7 @@ MVP：伞形 system-graph 存储核心库，一套 Node/Edge 底层图，供 tas
   - `pi_plugin/index.ts` pi agent adapter scaffold（0.4 里程碑接 AgentTool）
 - **质量基线**：76 tests / 6 files 全绿（vitest 4 + tsc clean），integration 样例图验证"一图多视图"
 
+[0.5.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.5.0
 [0.4.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.4.0
 [0.3.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.3.0
 [0.2.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.2.0
