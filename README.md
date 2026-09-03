@@ -19,6 +19,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
+- ✅ **0.7.0 — governance bridging** (2026-09-04). Role-map **export adapter** (`generateRoleMapWrites` + `DEVCLAW_ROLE_MAP_SNAPSHOT` — devclaw personas/roles/stages import as governed C2 anchor nodes under `ROLE_MAP_PRINCIPAL`, re-import rejected not upserted) and claw-gov **matrix adapter** (`govPermissionChecker` — structural, duck-typed `GovMatrixLike`, zero claw-* imports, grep-guarded). Pure library addition: both surfaces (6 tools each) and the model untouched.
 - ✅ **0.6.0 — agent tooling** (2026-09-04). `graph_query_multi` (multi-center subgraph sets) and `graph_community` (connected-component clusters) join **both agent surfaces** — openclaw plugin 6 tools + pi `graphTools` 6, both appended read-only (five pure reads + one governed write); manifest `contracts.tools` 6. Purely additive; evolution propositions stay library-only.
 - ✅ **0.5.0 — query enhance + evolution lite** (2026-09-03). `querySubgraphs` multi-center sets (per-center attribution, report-level dedup), `findCommunities` active-edge connected components (coarse cluster read), `EvolutionStore` governed propositions (own channel, three-state, structurally no auto-apply). Purely additive library API.
 - ✅ **0.4.0 — pi agent plugin real** (2026-09-03). `graphTools: AgentTool[4]` for pi aggregation hosts via the `./pi` subpath — the same capability surface as the OpenClaw plugin's four tools, direct library calls (no bridge), zero host runtime dependency (type-only imports), write principal a module constant (`role:AgentUser`).
@@ -34,7 +35,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 # build, then install the tarball into a profile (isolated runtime; zero pollution of other configs)
 npm run build
 npm pack
-openclaw --profile <name> plugins install claw-graph-0.6.0.tgz \
+openclaw --profile <name> plugins install claw-graph-0.7.0.tgz \
   --force --accept-capabilities
 ```
 
@@ -138,6 +139,71 @@ evo.accept(p.id, { principal: "role:ArchitectAgent" });
   an accepted proposal means executing its intent yourself through the
   governed write gate (`GovernedWriteGate`). The library cannot evolve the
   graph on its own (charter Non-Goal).
+
+### Role-map import adapter (v0.7)
+
+Devclaw's canonical role map (PERSONA_TO_ROLE / STAGE_TO_ROLE) imports into the graph as
+**C2 anchor nodes — the model is untouched** (no new NodeType): personas become `agent`
+nodes (`persona:friday` attrs `{name, role}`), roles become `agent` placeholders
+(`role:Architect`), stages become `artifact` anchors (`stage:PLAN` kind `"stage"`), and
+`has-capability` chains persona → role → stage (a coordination-view query at hops 2 from
+`persona:friday` sees the whole chain).
+
+```ts
+import { generateRoleMapWrites, roleMapPermissionRules, ROLE_MAP_PRINCIPAL,
+         DEVCLAW_ROLE_MAP_SNAPSHOT } from "@opensourceclaw/claw-graph";
+
+const { nodes, edges } = generateRoleMapWrites(DEVCLAW_ROLE_MAP_SNAPSHOT);
+// governed import: role-map rules allow-list ROLE_MAP_PRINCIPAL only (default-deny for all others)
+const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(roleMapPermissionRules()), DEFAULT_INVARIANTS, audit);
+const g = gate.guarded({ principal: ROLE_MAP_PRINCIPAL }); // "role:graph-gov-adapter" — module constant
+for (const n of nodes) g.addNode(n);
+for (const e of edges) g.addEdge(e);
+g.commit(); // provenance: {actor: ROLE_MAP_PRINCIPAL, action: "import", source: snapshot.version}
+```
+
+- **Snapshot refresh path**: `DEVCLAW_ROLE_MAP_SNAPSHOT` hand-mirrors
+  `devclaw/src/permissions/role.ts` (source version in the file header). When devclaw's
+  `role.ts` changes → refresh the fixture (`src/role_map/devclaw-snapshot.ts`) → run the
+  role-map smoke tests (fixture key assertions: 5 personas / 9 stages + value spot-checks).
+  The bundled fixture mirrors `v9.0.0-rc.25` (ADR-008); personas currently map to exactly
+  one role each (single-element `roles[]` — future multi-role needs a schema change).
+- **Re-import is NOT an upsert**: importing the same snapshot onto a graph that already
+  holds it is rejected at the gate's conflict stage (`DuplicateWriteError`), leaving the
+  first import intact. Refresh semantics = new snapshot → new graph (or document the
+  conflict); deletions/sync are out of scope.
+
+### claw-gov gate integration (v0.7)
+
+`govPermissionChecker` plugs any claw-gov-style permission matrix into the write gate as its
+permission backend — **structurally, with zero claw-* imports** (`GovMatrixLike` is duck-typed;
+a grep-guard test keeps core and devDependencies free of claw-gov, the shape contract is
+locked by a local fake-matrix test).
+
+```ts
+import { govPermissionChecker } from "@opensourceclaw/claw-graph";
+
+const matrix = new PermissionMatrix().addRule(
+  { id: "gov-add-node", role: "ArchitectAgent", resource: "graph:node", action: "add-node", allowed: true }
+  // PermissionConfig JSON shape: {id, role, resource, action, allowed} — loadFromConfig works too
+);
+const gate = new GovernedWriteGate(store, govPermissionChecker(matrix), DEFAULT_INVARIANTS, audit);
+```
+
+Mapping: `role:` prefixes are stripped (→ claw-gov AgentRole namespace), subjects reduce to
+**type-level resources** (`node:*` → `graph:node`, `edge:*` → `graph:edge`) because the gov
+matrix has **no globs** — the matrix acts as a type-level gate (which roles may write which
+entity kinds), while fine-grained rules stay with `DefaultPermissionChecker`. The gate takes
+a single checker, so the two styles are alternatives, not chained.
+
+**E9 — default principal caveat**: the graph's default write principal is `role:AgentUser`,
+which is **not** in the claw-gov AgentRole namespace (ArchitectAgent/CodeAgent/TestAgent/
+ProductOwner/Releaser/System). Under the default `roleFor` it exact-matches nothing and is
+safely denied. A host using the gov backend should write as a real AgentRole principal
+(`role:ArchitectAgent` …) or supply `opts.roleFor` to translate (e.g. devclaw canonical
+family: `Architect`/`Coder`…). Note the two lanes stay separate: role-map imports go through
+`roleMapPermissionRules` under `ROLE_MAP_PRINCIPAL`; the gov checker is a host-chosen
+alternative backend with its own default-deny closure.
 
 ## Roles (devclaw inbox protocol)
 
