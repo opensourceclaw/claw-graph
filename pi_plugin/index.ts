@@ -1,4 +1,4 @@
-// claw-graph v0.4.0 — pi agent Runtime Plugin Entry: graphTools (AgentTool[])
+// claw-graph v0.6.0 — pi agent Runtime Plugin Entry: graphTools (AgentTool[])
 //
 // Family pi-plugin contract (<name>Tools: AgentTool[] — matrix-pi aggregation
 // host does `await import("claw-graph/pi")` and spreads graphTools into
@@ -8,7 +8,8 @@
 // Unlike claw-mem (JSON-RPC bridge) this is a pure-TS library: pi tools call
 // the same src facades as the openclaw plugin (src/plugin.ts) but never
 // import it (that entry pulls in the openclaw SDK). Parameter schemas mirror
-// the openclaw 4-tool surface by declaration — keep the two in sync.
+// the openclaw 6-tool surface by declaration (v0.6: + graph_query_multi /
+// graph_community, both read-only) — keep the two in sync.
 // The write principal is a module constant (role:AgentUser, same value as the
 // openclaw plugin's defaultPrincipal): the pi runtime has no config channel,
 // and principals must never come from tool parameters (governance red line).
@@ -22,8 +23,9 @@ import type { PermissionRule } from "../src/gate";
 import { EDGE_PREDICATES, NODE_TYPES } from "../src/model";
 import type { Edge, Node, NodeId } from "../src/model";
 import { queryLineage } from "../src/lineage";
-import { serializeSubgraph } from "../src/query";
-import type { SubgraphQuery } from "../src/query";
+import { findCommunities } from "../src/community";
+import { querySubgraphs, serializeSubgraph } from "../src/query";
+import type { SubgraphQuery, SubgraphSetQuery } from "../src/query";
 import { InMemoryAuditStore } from "../src/audit";
 import { InMemoryGraphStore } from "../src/store";
 import type { EdgePatch, GraphStore } from "../src/store";
@@ -154,6 +156,23 @@ const auditReadParams = Type.Object({
   limit: Type.Optional(Type.Number({ default: 1000 })),
 });
 
+const queryMultiParams = Type.Object({
+  centers: Type.Array(Type.String(), {
+    description: "center node ids; query order = output order (duplicates deduped, first occurrence kept)",
+  }),
+  hops: Type.Optional(Type.Number({ default: 1 })),
+  predicates: Type.Optional(Type.Array(PREDICATE, { description: "takes precedence over view" })),
+  view: Type.Optional(Type.Union([Type.Literal("task"), Type.Literal("coordination"), Type.Literal("state")])),
+  maxTokens: Type.Optional(Type.Number({ description: "global budget across the concatenated per-center text" })),
+  includeArchived: Type.Optional(Type.Boolean({ default: false })),
+});
+
+const communityParams = Type.Object({
+  minimumSize: Type.Optional(
+    Type.Number({ default: 1, description: "drop components smaller than this; isolated nodes are size-1 by default" })
+  ),
+});
+
 // ── graphTools: same capability surface as the openclaw plugin ───────────
 
 export const graphTools: AgentTool[] = [
@@ -273,6 +292,56 @@ export const graphTools: AgentTool[] = [
     parameters: auditReadParams,
     execute: async (_id, params) =>
       run(async () => ({ entries: runtime.audit.readAudit(params as AuditFilter) })),
+  },
+  {
+    name: "graph_query_multi",
+    label: "Query Subgraphs Multi",
+    description:
+      "Read-only: query subgraph sets around multiple center nodes at once — one block per center in query order (hop attribution stays per center), shared edges kept in every block, global maxTokens budget across the concatenated text. No writes.",
+    parameters: queryMultiParams,
+    execute: async (_id, params) =>
+      run(async () => {
+        const p = params as {
+          centers: string[];
+          hops?: number;
+          predicates?: (typeof EDGE_PREDICATES)[number][];
+          view?: "task" | "coordination" | "state";
+          maxTokens?: number;
+          includeArchived?: boolean;
+        };
+        const q: SubgraphSetQuery = {
+          centers: p.centers,
+          ...(p.hops !== undefined ? { hops: p.hops } : {}),
+          ...(p.predicates !== undefined ? { predicates: p.predicates } : {}),
+          ...(p.view !== undefined ? { view: p.view } : {}),
+          ...(p.maxTokens !== undefined ? { maxTokens: p.maxTokens } : {}),
+          ...(p.includeArchived !== undefined ? { includeArchived: p.includeArchived } : {}),
+        };
+        const result = querySubgraphs(runtime.store, q);
+        return {
+          subgraphs: result.subgraphs,
+          truncated: result.truncated,
+          uniqueEdgesTraversed: result.uniqueEdgesTraversed,
+          totalEdgesTraversed: result.totalEdgesTraversed,
+        };
+      }),
+  },
+  {
+    name: "graph_community",
+    label: "Graph Communities",
+    description:
+      "Read-only: list connected-component clusters over active typed edges (coarse community read — archived edges disconnect, directionality irrelevant, isolated nodes are size-1 components). No writes.",
+    parameters: communityParams,
+    execute: async (_id, params) =>
+      run(async () => {
+        const p = params as { minimumSize?: number };
+        return {
+          communities: findCommunities(
+            runtime.store,
+            p?.minimumSize !== undefined ? { minimumSize: p.minimumSize } : undefined
+          ),
+        };
+      }),
   },
 ];
 
