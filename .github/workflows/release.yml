@@ -29,27 +29,34 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # notes-first 守卫：已存在带 notes 的 release → 跳过（幂等，防空 body 坑）
+      # notes-first 守卫：body 源是当版 notes 文件 docs/releases/release-notes-<tag>.md
+      # （每版一文件、不累积——累积文件曾导致 release body 嵌套多版正文）
       - name: Create GitHub Release (notes-first, idempotent)
         run: |
           TAG="${{ github.ref_name }}"
+          NOTES="docs/releases/release-notes-$TAG.md"
+          if [ ! -f "$NOTES" ]; then
+            echo "::error::missing $NOTES — write the per-version notes before releasing"
+            exit 1
+          fi
           if gh release view "$TAG" --json body -q '.body // "" | length > 0' 2>/dev/null | grep -q true; then
             echo "release $TAG already exists with notes — skip"
           elif gh release view "$TAG" >/dev/null 2>&1; then
-            echo "release $TAG exists with empty body — backfill from RELEASE_NOTES.md"
-            gh release edit "$TAG" --notes-file RELEASE_NOTES.md
+            echo "release $TAG exists with empty body — backfill from $NOTES"
+            gh release edit "$TAG" --notes-file "$NOTES"
           else
-            gh release create "$TAG" --generate-notes --title "claw-graph $TAG"
+            gh release create "$TAG" --title "claw-graph $TAG" --notes-file "$NOTES"
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # 发布后核验：generate-notes 偶发空 body，空则回填 RELEASE_NOTES.md 并复核
+      # 发布后核验：create 偶发空 body，空则回填当版 notes 并复核
       - name: Verify release body
         run: |
           TAG="${{ github.ref_name }}"
+          NOTES="docs/releases/release-notes-$TAG.md"
           if ! gh release view "$TAG" --json body -q '.body // "" | length > 0' 2>/dev/null | grep -q true; then
-            echo "::warning::generated release body is empty — backfilling from RELEASE_NOTES.md"
-            gh release edit "$TAG" --notes-file RELEASE_NOTES.md
+            echo "::warning::release body is empty — backfilling from $NOTES"
+            gh release edit "$TAG" --notes-file "$NOTES"
           fi
           gh release view "$TAG" --json body -q '.body | length' | awk '{print "release body bytes: " $1}'
         env:
