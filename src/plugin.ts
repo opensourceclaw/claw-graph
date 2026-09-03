@@ -27,7 +27,7 @@ export function createPlugin(): ClawGraphPluginDefinition {
     id: PLUGIN_ID,
     kind: "graph",
     name: "Claw System Graph",
-    version: "0.1.0",
+    version: "0.2.0",
     description: "Umbrella system-graph storage/runtime: task-organization, agent-coordination, and state/lineage views with typed edges, subgraph serialization, provenance, and governed evolution",
     capabilities: ["graph-store", "graph-query", "graph-evolve"],
     tools: [],
