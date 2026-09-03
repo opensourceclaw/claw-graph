@@ -2,6 +2,26 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `RELEASE_NOTES.md`（英文，供 GitHub Release body）。
 
+## [0.3.0] — 2026-09-03
+
+### Added
+
+v0.3 把插件面从 scaffold 修为 SDK 合规插件：真实 OpenClaw 运行时可注册即用的 4 个 agent tools、manifest 补全（activation/contracts）、纯净消费指引。核心库零行为变更。
+
+- **SDK 合规插件入口**（`src/plugin.ts`，经 `./plugin` subpath 暴露）
+  - 改用 `definePluginEntry`（openclaw plugin-sdk；CJS→ESM 边界经 Node ≥22.12 require(esm) 实测）
+  - register 时注册 4 个首批 tools，均带 TypeBox 参数 schema：
+    `graph_write`（governed add/update node/edge，principal 恒取配置 role:AgentUser）、
+    `graph_query_subgraph`、`graph_lineage_walk`、`graph_audit_read`（只读）
+  - 插件运行时懒建（config 驱动：storage memory/sqlite + defaultPrincipal + permissionRules）
+- **manifest 补全**（`openclaw.plugin.json`）
+  - `activation.onStartup: true`：独立 pack-install 路径开机即加载（真实加载验证实证）
+  - `contracts.tools`：4 个 tool 名精确契约（plugin-smoke 静态断言与注册表一致）
+  - `configSchema`：storage/sqlitePath/defaultPrincipal/permissionRules JSON schema
+- **真实加载验证**（T4，profile 隔离）：`openclaw plugins install <tgz> --force --accept-capabilities` → `inspect --runtime` 断言 status loaded + 4 toolNames
+- **纯净消费指引**：README Status/Consumption 重写；`files` 白名单补 `openclaw.plugin.json`（此前 tarball 缺 manifest 导致 install 失败——T4 实证修复）
+- **质量基线**：116 tests / 11 files 全绿（vitest 4 + tsc clean）；plugin-smoke 覆盖注册序/schema/审计 principal
+
 ## [0.2.0] — 2026-09-03
 
 ### Added
@@ -44,5 +64,6 @@ MVP：伞形 system-graph 存储核心库，一套 Node/Edge 底层图，供 tas
   - `pi_plugin/index.ts` pi agent adapter scaffold（0.4 里程碑接 AgentTool）
 - **质量基线**：76 tests / 6 files 全绿（vitest 4 + tsc clean），integration 样例图验证"一图多视图"
 
+[0.3.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.3.0
 [0.2.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.2.0
 [0.1.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.1.0
