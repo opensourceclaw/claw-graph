@@ -207,3 +207,61 @@ describe("queryability (D5 prove face)", () => {
     expect(missing.found).toBe(false);
   });
 });
+
+describe("narrative demo shape (T4, D5 fixed form)", () => {
+  it("e2e-full: 13 event tasks + run root; exact head edge + 12 chain edges enumerated", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const nodes = Array.from(h.store.nodes());
+    const events = nodes.filter((n) => n.id !== "pipeline:e2e-full");
+    expect(events).toHaveLength(13);
+    expect(events.every((n) => n.type === "task" && typeof n.attrs.name === "string")).toBe(true);
+    expect(events.map((n) => n.attrs.name)).toEqual([
+      "requirements", "architecture", "iteration-planning", "detailed-design", "design-review",
+      "implementation", "code-review", "unit-test", "testing", "e2e-scenarios",
+      "performance-test", "acceptance", "git-commit",
+    ]);
+    const chain: string[] = [];
+    for (const e of Array.from(h.store.edges())) {
+      if (e.to === "pipeline:e2e-full") continue; // the single head edge
+      chain.push(`${e.from} depends-on ${e.to}`);
+    }
+    expect(chain).toEqual([
+      "pipeline:e2e-full:architecture depends-on pipeline:e2e-full:requirements",
+      "pipeline:e2e-full:iteration-planning depends-on pipeline:e2e-full:architecture",
+      "pipeline:e2e-full:detailed-design depends-on pipeline:e2e-full:iteration-planning",
+      "pipeline:e2e-full:design-review depends-on pipeline:e2e-full:detailed-design",
+      "pipeline:e2e-full:implementation depends-on pipeline:e2e-full:design-review",
+      "pipeline:e2e-full:code-review depends-on pipeline:e2e-full:implementation",
+      "pipeline:e2e-full:unit-test depends-on pipeline:e2e-full:code-review",
+      "pipeline:e2e-full:testing depends-on pipeline:e2e-full:unit-test",
+      "pipeline:e2e-full:e2e-scenarios depends-on pipeline:e2e-full:testing",
+      "pipeline:e2e-full:performance-test depends-on pipeline:e2e-full:e2e-scenarios",
+      "pipeline:e2e-full:acceptance depends-on pipeline:e2e-full:performance-test",
+      "pipeline:e2e-full:git-commit depends-on pipeline:e2e-full:acceptance",
+    ]);
+  });
+
+  it("hops grow outward from the run root: hops:1 head edge only, hops:20 the full 13-edge chain", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const at = (hops: number) =>
+      querySubgraphs(h.store, { centers: ["pipeline:e2e-full"], hops, view: "task" }).subgraphs[0].triples;
+    expect(at(1)).toHaveLength(1);
+    expect(at(1)[0]).toMatchObject({ subject: "pipeline:e2e-full:requirements", object: "pipeline:e2e-full" });
+    expect(at(2)).toHaveLength(2); // + architecture depends-on requirements
+    expect(at(3)).toHaveLength(3); // + iteration-planning depends-on architecture
+    expect(at(20)).toHaveLength(13);
+  });
+
+  it("traceEvidence narrative text locks the D5 demo line", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const ev = traceEvidence(h.store, { node: "pipeline:e2e-full:git-commit" });
+    expect(ev.found).toBe(true);
+    expect(ev.text).toEqual(
+      "node pipeline:e2e-full:git-commit (task) created by role:run-import-adapter [import] at " +
+        "2026-09-04T12:00:00.000Z (source: fixture:substageChain)"
+    );
+  });
+});
