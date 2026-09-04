@@ -1,9 +1,9 @@
-// claw-graph v0.7.0 — openclaw plugin entry: definePluginEntry + six agent tools
+// claw-graph v0.7.0 — openclaw plugin entry: definePluginEntry + seven agent tools
 //
 // SDK-conformant plugin surface (claw-mem/claw-ctx pattern): tools are the
-// only exposure — read-only (subgraph/lineage/audit/multi/community) + one
-// gate-governed write tool. dump/load and sqlite path management stay out of
-// the tool surface. The core library (src/index.ts) never imports this
+// only exposure — read-only (subgraph/lineage/audit/multi/community/trace) +
+// one gate-governed write tool. dump/load and sqlite path management stay out
+// of the tool surface. The core library (src/index.ts) never imports this
 // module, so the library stays free of openclaw at runtime.
 //
 // Licensed under the Apache License, Version 2.0
@@ -19,13 +19,15 @@ import {
 } from "./gate";
 import type { PermissionRule } from "./gate";
 import { EDGE_PREDICATES, NODE_TYPES } from "./model";
-import type { Edge, Node, NodeId } from "./model";
+import type { Edge, EdgePredicate, Node, NodeId } from "./model";
 import type { EdgePatch } from "./store";
 import { queryLineage } from "./lineage";
 import type { LineageDirection } from "./lineage";
 import { querySubgraphs, serializeSubgraph } from "./query";
 import type { SubgraphQuery, SubgraphSetQuery } from "./query";
 import { findCommunities } from "./community";
+import { traceEvidence } from "./evidence";
+import type { TraceOptions } from "./evidence";
 import { InMemoryAuditStore, SqliteAuditStore } from "./audit";
 import type { AuditStore } from "./audit";
 import { InMemoryGraphStore } from "./store";
@@ -123,6 +125,26 @@ const communityParams = Type.Object({
   ),
 });
 
+// graph_trace: discriminated union on `kind` (Type.Literal) — node vs edge shape.
+const graphTraceParams = Type.Union([
+  Type.Object({
+    kind: Type.Literal("node", { description: "trace the node with this id" }),
+    id: Type.String(),
+    includeAudit: Type.Optional(Type.Boolean({ default: false })),
+    auditLimit: Type.Optional(Type.Number({ description: "audit history read limit (default 1000)" })),
+    maxTokens: Type.Optional(Type.Number({ description: "narrative token budget (chars/4 per line)" })),
+  }),
+  Type.Object({
+    kind: Type.Literal("edge", { description: "trace the edge with these endpoints" }),
+    from: Type.String(),
+    to: Type.String(),
+    predicate: PREDICATE,
+    includeAudit: Type.Optional(Type.Boolean({ default: false })),
+    auditLimit: Type.Optional(Type.Number({ description: "audit history read limit (default 1000)" })),
+    maxTokens: Type.Optional(Type.Number({ description: "narrative token budget (chars/4 per line)" })),
+  }),
+]);
+
 const auditReadParams = Type.Object({
   principal: Type.Optional(Type.String()),
   action: Type.Optional(Type.Union([Type.Literal("add-node"), Type.Literal("add-edge"), Type.Literal("update-node"), Type.Literal("update-edge")])),
@@ -190,6 +212,20 @@ function patchOf(params: { status?: "active" | "archived"; confidence?: number }
 
 function subjectOfEdge(from: NodeId, to: NodeId, predicate: string): string {
   return `edge:${from}:${to}:${predicate}`;
+}
+
+function isEdgePredicate(p: unknown): p is EdgePredicate {
+  return typeof p === "string" && (EDGE_PREDICATES as readonly string[]).includes(p);
+}
+
+/** Shared trace option builder: tool params → TraceOptions (audit channel injected from the runtime). */
+function traceOptsOf(r: GraphRuntime, params: { includeAudit?: boolean; auditLimit?: number; maxTokens?: number }): TraceOptions {
+  return {
+    ...(params.includeAudit === true ? { includeAudit: true } : {}),
+    ...(params.auditLimit !== undefined ? { auditLimit: params.auditLimit } : {}),
+    ...(params.maxTokens !== undefined ? { maxTokens: params.maxTokens } : {}),
+    audit: r.audit,
+  };
 }
 
 // ── Plugin entry ─────────────────────────────────────────────────────────
@@ -372,6 +408,30 @@ export default definePluginEntry({
       },
     });
 
-    api.logger?.info?.("[claw-graph] plugin registered (6 tools)");
+    api.registerTool({
+      name: "graph_trace",
+      description:
+        "Evidence trace of one entity: its resident provenance (who created/imported it — updates never rewrite it) plus, with includeAudit, its full write history (every add/update incl. before/after). Pure read; an absent target returns found:false with a reason narrative, never throws.",
+      parameters: graphTraceParams,
+      async execute(_toolCallId: string, params: any) {
+        try {
+          const r = rt();
+          if (params?.kind === "node") {
+            return traceEvidence(r.store, { node: params.id }, traceOptsOf(r, params));
+          }
+          if (params?.kind === "edge") {
+            if (!isEdgePredicate(params.predicate)) {
+              return { error: `unregistered predicate "${params.predicate}"` };
+            }
+            return traceEvidence(r.store, { edge: { from: params.from, to: params.to, predicate: params.predicate } }, traceOptsOf(r, params));
+          }
+          return { error: `unknown kind "${params?.kind}"` };
+        } catch (e) {
+          return { error: (e as Error).message };
+        }
+      },
+    });
+
+    api.logger?.info?.("[claw-graph] plugin registered (7 tools)");
   },
 });
