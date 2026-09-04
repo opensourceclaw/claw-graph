@@ -2,6 +2,25 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.8.0] — 2026-09-04
+
+### Added
+
+v0.8 是 evidence-trace 版：单实体**证据查询原语**（`traceEvidence`：实体 provenance + 可选 audit 全史的 who/when/what 一答即得）+ 图查询面**门控 provenance 携带**（Triple/LineageEdge 可选键,默认关）+ 工具面 `graph_trace`（openclaw + pi 双侧 6→7 tools）。纯 additive——默认输出与 v0.7 逐字节一致（text 渲染零动）,NODE_TYPES/NodeTypeSchemas/PREDICATE_DEFS/provenance 语义/audit 通道零改动,core 无新依赖。
+
+- **evidence 库原语**（新 `src/evidence.ts`，index umbrella export）
+  - `traceEvidence(g, target, opts?)`：结构化 target（`{node:id}` / `{edge:{from,to,predicate}}`——不设冒号 join 单串逆解析,persona:/role:/stage: id 内嵌冒号歧义实证）；返回 `EntityEvidence{target(subjectOf 展示串), kind, found, provenance?, entity?, audit?, text, truncated}`；纯读零写,**found:false 不 throw**（不存在节点 / no such edge / dangling edge 端点 / unregistered predicate 各有原因叙述）
+  - **E5 分工实证定死**：实体 provenance = 出生证（update 不重写——store txUpdate 只 patch attrs/status,现语义文档化）；audit = 履历（includeAudit → `readAudit({entity})` 精确读,seq 升序,含 update before/after 前像后像）。audit 通道经 `TraceOptions.audit` 注入（GraphStore 无 audit 引用）
+  - `serializeEvidenceText` 独立纯函数：确定性行序（实体 created-by 行 → audit 按 seq 行）,maxTokens chars/4 逐行截断 + truncated（renderLines 同法）；英文叙述（LLM/下游面族规）
+- **门控 provenance 携带**（`src/query.ts` + `src/lineage.ts`）
+  - `SubgraphQuery`/`SubgraphSetQuery`/`LineageQuery` 加 `includeProvenance?: boolean`（**默认 false**）；true 时每 Triple/LineageEdge 带 `provenance?:` = 源 Edge provenance 原值——filterTriples map 处源 Edge 在手,零额外遍历；false 时输出与 v0.7 **逐键一致**（具名 toEqual 断言面零 break 实证）
+  - `renderLines` 不动：provenance 不进叙述线,text/预算/排序语义与 v0.7 逐字节一致
+- **工具面 graph_trace**（`src/plugin.ts` + `pi_plugin/index.ts`,openclaw 6→7 + pi graphTools 6→7,尾序追加）
+  - 参数 TypeBox Union on `kind` Literal 收窄：`{kind:"node",id}` / `{kind:"edge",from,to,predicate}` + `includeAudit?/auditLimit?/maxTokens?` → 包 traceEvidence（runtime audit 注入）
+  - kind=edge predicate 走 isEdgePredicate 校验,非法 → `{error}`（家族 tool 形态）；manifest contracts.tools 6→7 + register 日志 (7 tools)；pi schema 双份 JSON.stringify 等值断言
+  - 只读硬项：graph_trace execute 前后全图快照恒等 + audit 零增（pi 单例跨 it 共享,相对计数）
+- **质量基线**：225 tests / 19 files 全绿（vitest 4 + tsc clean,基线 190 + 35 新增）；版本四处 0.7.0→0.8.0
+
 ## [0.7.0] — 2026-09-04
 
 ### Added
@@ -134,6 +153,7 @@ MVP：伞形 system-graph 存储核心库，一套 Node/Edge 底层图，供 tas
   - `pi_plugin/index.ts` pi agent adapter scaffold（0.4 里程碑接 AgentTool）
 - **质量基线**：76 tests / 6 files 全绿（vitest 4 + tsc clean），integration 样例图验证"一图多视图"
 
+[0.8.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.8.0
 [0.7.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.7.0
 [0.6.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.6.0
 [0.5.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.5.0

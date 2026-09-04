@@ -106,3 +106,7 @@ export { DEVCLAW_ROLE_MAP_SNAPSHOT } from "./role_map/devclaw-snapshot";
 // ── v0.7: gov adapter (structural, duck-typed — zero claw-gov import) ────
 export { govPermissionChecker } from "./gov_adapter";
 export type { GovCheckerOptions, GovMatrixLike } from "./gov_adapter";
+
+// ── v0.8: evidence trace (single-entity provenance + audit history) ──────
+export { serializeEvidenceText, traceEvidence } from "./evidence";
+export type { EntityEvidence, EvidenceRenderInput, EvidenceTarget, TraceOptions } from "./evidence";
