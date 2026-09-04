@@ -8,8 +8,8 @@
 // Unlike claw-mem (JSON-RPC bridge) this is a pure-TS library: pi tools call
 // the same src facades as the openclaw plugin (src/plugin.ts) but never
 // import it (that entry pulls in the openclaw SDK). Parameter schemas mirror
-// the openclaw 6-tool surface by declaration (v0.6: + graph_query_multi /
-// graph_community, both read-only) — keep the two in sync.
+// the openclaw 7-tool surface by declaration (v0.6: + graph_query_multi /
+// graph_community; v0.8: + graph_trace) — keep the two in sync.
 // The write principal is a module constant (role:AgentUser, same value as the
 // openclaw plugin's defaultPrincipal): the pi runtime has no config channel,
 // and principals must never come from tool parameters (governance red line).
@@ -21,11 +21,13 @@ import { Type } from "@sinclair/typebox";
 import { DEFAULT_INVARIANTS, DefaultPermissionChecker, GovernedWriteGate } from "../src/gate";
 import type { PermissionRule } from "../src/gate";
 import { EDGE_PREDICATES, NODE_TYPES } from "../src/model";
-import type { Edge, Node, NodeId } from "../src/model";
+import type { Edge, EdgePredicate, Node, NodeId } from "../src/model";
 import { queryLineage } from "../src/lineage";
 import { findCommunities } from "../src/community";
 import { querySubgraphs, serializeSubgraph } from "../src/query";
 import type { SubgraphQuery, SubgraphSetQuery } from "../src/query";
+import { traceEvidence } from "../src/evidence";
+import type { TraceOptions } from "../src/evidence";
 import { InMemoryAuditStore } from "../src/audit";
 import { InMemoryGraphStore } from "../src/store";
 import type { EdgePatch, GraphStore } from "../src/store";
@@ -79,6 +81,20 @@ function nowIso(): string {
 
 function subjectOfEdge(from: NodeId, to: NodeId, predicate: string): string {
   return `edge:${from}:${to}:${predicate}`;
+}
+
+/** Shared trace option builder: tool params → TraceOptions (audit channel = the pi runtime's). */
+function traceOptsOf(params: { includeAudit?: boolean; auditLimit?: number; maxTokens?: number }): TraceOptions {
+  return {
+    ...(params.includeAudit === true ? { includeAudit: true } : {}),
+    ...(params.auditLimit !== undefined ? { auditLimit: params.auditLimit } : {}),
+    ...(params.maxTokens !== undefined ? { maxTokens: params.maxTokens } : {}),
+    audit: runtime.audit,
+  };
+}
+
+function isEdgePredicateValue(p: unknown): p is EdgePredicate {
+  return typeof p === "string" && (EDGE_PREDICATES as readonly string[]).includes(p);
 }
 
 // ── Parameter schemas (mirror src/plugin.ts openclaw surface) ────────────
@@ -172,6 +188,27 @@ const communityParams = Type.Object({
     Type.Number({ default: 1, description: "drop components smaller than this; isolated nodes are size-1 by default" })
   ),
 });
+
+// graph_trace: discriminated union on `kind` (Type.Literal) — must stay JSON-identical
+// to the openclaw-side schema (the smoke parity assertion stringifies both).
+const graphTraceParams = Type.Union([
+  Type.Object({
+    kind: Type.Literal("node", { description: "trace the node with this id" }),
+    id: Type.String(),
+    includeAudit: Type.Optional(Type.Boolean({ default: false })),
+    auditLimit: Type.Optional(Type.Number({ description: "audit history read limit (default 1000)" })),
+    maxTokens: Type.Optional(Type.Number({ description: "narrative token budget (chars/4 per line)" })),
+  }),
+  Type.Object({
+    kind: Type.Literal("edge", { description: "trace the edge with these endpoints" }),
+    from: Type.String(),
+    to: Type.String(),
+    predicate: PREDICATE,
+    includeAudit: Type.Optional(Type.Boolean({ default: false })),
+    auditLimit: Type.Optional(Type.Number({ description: "audit history read limit (default 1000)" })),
+    maxTokens: Type.Optional(Type.Number({ description: "narrative token budget (chars/4 per line)" })),
+  }),
+]);
 
 // ── graphTools: same capability surface as the openclaw plugin ───────────
 
@@ -341,6 +378,36 @@ export const graphTools: AgentTool[] = [
             p?.minimumSize !== undefined ? { minimumSize: p.minimumSize } : undefined
           ),
         };
+      }),
+  },
+  {
+    name: "graph_trace",
+    label: "Evidence Trace",
+    description:
+      "Evidence trace of one entity: its resident provenance (who created/imported it — updates never rewrite it) plus, with includeAudit, its full write history (every add/update incl. before/after). Pure read; an absent target returns found:false with a reason narrative, never throws.",
+    parameters: graphTraceParams,
+    execute: async (_id, params) =>
+      run(async () => {
+        const p = params as {
+          kind?: string;
+          id?: string;
+          from?: string;
+          to?: string;
+          predicate?: string;
+          includeAudit?: boolean;
+          auditLimit?: number;
+          maxTokens?: number;
+        };
+        if (p.kind === "node") {
+          return traceEvidence(runtime.store, { node: p.id! }, traceOptsOf(p));
+        }
+        if (p.kind === "edge") {
+          if (!isEdgePredicateValue(p.predicate)) {
+            throw new Error(`unregistered predicate "${p.predicate}"`);
+          }
+          return traceEvidence(runtime.store, { edge: { from: p.from!, to: p.to!, predicate: p.predicate } }, traceOptsOf(p));
+        }
+        throw new Error(`unknown kind "${p.kind}"`);
       }),
   },
 ];

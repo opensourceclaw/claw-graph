@@ -1,7 +1,8 @@
 // claw-graph v0.6.0 — plugin-smoke.test.ts: SDK-conformant plugin entry
-// (definePluginEntry + 6 tools) against a fake api + pi graphTools;
+// (definePluginEntry + 7 tools) against a fake api + pi graphTools;
 // library core untouched. v0.6 adds graph_query_multi + graph_community
-// (read-only) to both surfaces.
+// (read-only); v0.8 adds graph_trace (evidence trace, read-only) to both
+// surfaces — tool lists stay 6-old-name-ordered + graph_trace appended last.
 //
 // Licensed under the Apache License, Version 2.0
 
@@ -57,7 +58,7 @@ describe("openclaw plugin entry (v0.3 SDK conformance)", () => {
     expect(pluginEntry.name).toContain("Claw System Graph");
   });
 
-  it("registers exactly the 6 tools in order (4 first-batch + 2 v0.6 read-only)", () => {
+  it("registers exactly the 7 tools in order (6 old order + graph_trace appended)", () => {
     const { tools } = makeApi();
     expect(tools.map((t) => t.name)).toEqual([
       "graph_write",
@@ -66,6 +67,7 @@ describe("openclaw plugin entry (v0.3 SDK conformance)", () => {
       "graph_audit_read",
       "graph_query_multi",
       "graph_community",
+      "graph_trace",
     ]);
   });
 
@@ -255,6 +257,87 @@ describe("graph_query_multi / graph_community (v0.6 read-only tools)", () => {
   });
 });
 
+describe("graph_trace (v0.8 evidence tool)", () => {
+  async function toolMap() {
+    const { tools } = makeApi();
+    return Object.fromEntries(tools.map((t) => [t.name, t]));
+  }
+
+  it("traces a node: resident provenance actor/action/source + narrative text", async () => {
+    const t = await seededTools();
+    const res = (await t.graph_trace.execute("c18", { kind: "node", id: "task-1" })) as {
+      found: boolean;
+      kind: string;
+      provenance: { actor: string; action: string; source: string };
+      entity: { id: string; type: string };
+      audit?: unknown[];
+    };
+    expect(res.kind).toBe("node");
+    expect(res.found).toBe(true);
+    expect(res.entity.id).toBe("task-1");
+    // the tool's write provenance is the runtime principal, not role-map identity
+    expect(res.provenance).toMatchObject({ actor: "role:AgentUser", action: "graph-write", source: "tool:graph_write" });
+    expect(res.audit).toBeUndefined(); // includeAudit defaults off
+    expect(res).toHaveProperty("text");
+  });
+
+  it("traces an edge with includeAudit: add-edge audit history principal equals provenance actor", async () => {
+    const t = await seededTools();
+    const res = (await t.graph_trace.execute("c19", {
+      kind: "edge",
+      from: "task-1",
+      to: "task-2",
+      predicate: "depends-on",
+      includeAudit: true,
+    })) as {
+      found: boolean;
+      kind: string;
+      target: string;
+      provenance: { actor: string };
+      audit: Array<{ principal: string; action: string; entity: string; after: unknown }>;
+    };
+    expect(res.kind).toBe("edge");
+    expect(res.found).toBe(true);
+    expect(res.target).toBe("edge:task-1:task-2:depends-on");
+    expect(res.audit).toHaveLength(1);
+    expect(res.audit[0]).toMatchObject({ principal: "role:AgentUser", action: "add-edge", entity: "edge:task-1:task-2:depends-on" });
+    expect(res.audit[0].principal).toBe(res.provenance.actor);
+  });
+
+  it("missing target: found:false with a reason narrative, no throw", async () => {
+    const t = await seededTools();
+    const res = (await t.graph_trace.execute("c20", { kind: "node", id: "ghost" })) as { found: boolean; text: string };
+    expect(res.found).toBe(false);
+    expect(res.text).toMatch(/not found/);
+  });
+
+  it("kind=edge with an unregistered predicate returns {error}, not a throw", async () => {
+    const t = await seededTools();
+    const res = (await t.graph_trace.execute("c21", { kind: "edge", from: "task-1", to: "task-2", predicate: "flies-to" })) as {
+      error?: string;
+    };
+    expect(res.error).toMatch(/unregistered predicate "flies-to"/);
+  });
+
+  it("read-only hard assertion: graph_trace leaves the data plane and audit untouched (relative counts)", async () => {
+    const t = await seededTools();
+    const readPlane = async () => {
+      const snap = (await t.graph_query_subgraph.execute("c22", { center: "task-1", hops: 10 })) as {
+        triples: unknown[];
+      };
+      const audit = (await t.graph_audit_read.execute("c23", {})) as { entries: unknown[] };
+      return { triples: snap.triples, auditEntries: audit.entries.length };
+    };
+    const before = await readPlane();
+    const trace = (await t.graph_trace.execute("c24", { kind: "edge", from: "task-1", to: "task-2", predicate: "depends-on", includeAudit: true })) as {
+      found: boolean;
+    };
+    expect(trace.found).toBe(true);
+    const after = await readPlane();
+    expect(after).toEqual(before); // dumpGraph-equivalent unchanged + audit zero-growth
+  });
+});
+
 describe("graph_query_subgraph over the role-map snapshot (v0.7 T4, goal 3)", () => {
   /** Seed the full role-map sample graph through graph_write (tool face import path). */
   async function roleMapSeededTools() {
@@ -301,10 +384,42 @@ describe("graph_query_subgraph over the role-map snapshot (v0.7 T4, goal 3)", ()
       "(role:Coder, has-capability, stage:CODE)",
     ]);
   });
+
+  it("graph_trace over the imported role-map graph: persona:friday → role:Architect has-capability with audit history", async () => {
+    const t = await roleMapSeededTools();
+    const res = (await t.graph_trace.execute("rm-tr1", {
+      kind: "edge",
+      from: "persona:friday",
+      to: "role:Architect",
+      predicate: "has-capability",
+      includeAudit: true,
+    })) as {
+      found: boolean;
+      target: string;
+      provenance: { actor: string; action: string; source: string };
+      entity: { status: string };
+      audit: Array<{ principal: string; action: string; entity: string; after: unknown }>;
+      text: string;
+    };
+    expect(res.found).toBe(true);
+    expect(res.target).toBe("edge:persona:friday:role:Architect:has-capability");
+    // imported through the tool face, provenance carries the tool's write identity…
+    expect(res.provenance).toMatchObject({ actor: "role:AgentUser", action: "graph-write", source: "tool:graph_write" });
+    expect(res.entity.status).toBe("active");
+    // …and the audit history names the same writer on the add-edge entry
+    expect(res.audit).toHaveLength(1);
+    expect(res.audit[0]).toMatchObject({
+      principal: "role:AgentUser",
+      action: "add-edge",
+      entity: "edge:persona:friday:role:Architect:has-capability",
+      after: { status: "active" },
+    });
+    expect(res.text.split("\n")[0]).toContain("edge persona:friday -has-capability-> role:Architect created by role:AgentUser");
+  });
 });
 
 describe("graphTools (pi agent entry)", () => {
-  it("exports 6 AgentTool-shaped tools mirroring the openclaw contracts.tools", () => {
+  it("exports 7 AgentTool-shaped tools mirroring the openclaw contracts.tools", () => {
     expect(graphTools.map((t) => t.name)).toEqual([
       "graph_write",
       "graph_query_subgraph",
@@ -312,6 +427,7 @@ describe("graphTools (pi agent entry)", () => {
       "graph_audit_read",
       "graph_query_multi",
       "graph_community",
+      "graph_trace",
     ]);
     for (const t of graphTools) {
       expect(typeof t.label).toBe("string");
@@ -407,6 +523,54 @@ describe("graphTools (pi agent entry)", () => {
     const afterEntries = (JSON.parse(after.content[0].text) as { entries: unknown[] }).entries.length;
     expect(afterEntries).toBe(beforeEntries); // audit zero-growth
     const snap2 = (await graphTools[1].execute("t12", { center: "ghost-pi-a", hops: 10 })) as {
+      content: Array<{ text: string }>;
+    };
+    expect((JSON.parse(snap2.content[0].text) as { triples: unknown[] }).triples).toEqual(snapTriples);
+  });
+
+  it("graph_trace executes over the pi runtime: unique-prefix seed, audit zero-growth (relative)", async () => {
+    // the pi runtime is a module-level singleton shared across tests — seed with a
+    // unique prefix and assert relative audit growth only (E12 lesson)
+    const write = (op: Record<string, unknown>) => graphTools[0].execute("t13", op as never);
+    const trace = graphTools[6];
+    const audit = graphTools[3];
+    const subgraph = graphTools[1];
+
+    await write({ op: "add-node", id: "trace-pi-seed", type: "task", attrs: { name: "seed" } });
+    await write({ op: "add-node", id: "trace-pi-dep", type: "task", attrs: { name: "dep" } });
+    await write({ op: "add-edge", from: "trace-pi-seed", to: "trace-pi-dep", predicate: "depends-on" });
+
+    const before = (await audit.execute("t14", {})) as { content: Array<{ text: string }> };
+    const beforeEntries = (JSON.parse(before.content[0].text) as { entries: unknown[] }).entries.length;
+
+    const traced = (await trace.execute("t15", {
+      kind: "edge",
+      from: "trace-pi-seed",
+      to: "trace-pi-dep",
+      predicate: "depends-on",
+      includeAudit: true,
+    })) as { content: Array<{ text: string }> };
+    const parsed = JSON.parse(traced.content[0].text) as {
+      found: boolean;
+      provenance: { actor: string };
+      audit: Array<{ principal: string; action: string }>;
+      text: string;
+    };
+    expect(parsed.found).toBe(true);
+    expect(parsed.provenance.actor).toBe("role:AgentUser");
+    expect(parsed.audit).toHaveLength(1);
+    expect(parsed.audit[0].principal).toBe("role:AgentUser");
+    expect(parsed.text).toContain("created by role:AgentUser");
+
+    // read-only hard assertion: data-plane snapshot identical + audit zero-growth
+    const snap = (await subgraph.execute("t16", { center: "trace-pi-seed", hops: 10 })) as {
+      content: Array<{ text: string }>;
+    };
+    const snapTriples = (JSON.parse(snap.content[0].text) as { triples: unknown[] }).triples;
+    const after = (await audit.execute("t17", {})) as { content: Array<{ text: string }> };
+    const afterEntries = (JSON.parse(after.content[0].text) as { entries: unknown[] }).entries.length;
+    expect(afterEntries).toBe(beforeEntries); // audit zero-growth
+    const snap2 = (await subgraph.execute("t18", { center: "trace-pi-seed", hops: 10 })) as {
       content: Array<{ text: string }>;
     };
     expect((JSON.parse(snap2.content[0].text) as { triples: unknown[] }).triples).toEqual(snapTriples);
