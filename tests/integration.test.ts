@@ -131,7 +131,7 @@ describe("entry points are importable", () => {
   });
 
   it("pi entry (pi_plugin/index.ts) exports graphTools as AgentTool[]", () => {
-    expect(graphTools.length).toBe(6);
+    expect(graphTools.length).toBe(7);
     expect(graphTools[0].name).toBe("graph_write");
     expect(typeof graphTools[0].execute).toBe("function");
     expect(graphTools.map((t) => t.name)).toEqual([
@@ -141,6 +141,7 @@ describe("entry points are importable", () => {
       "graph_audit_read",
       "graph_query_multi",
       "graph_community",
+      "graph_trace",
     ]);
   });
 });
