@@ -1,10 +1,11 @@
-// claw-graph v0.9.0 — devclaw run-import adapter: tolerant raw run JSON → canonical events
+// claw-graph v0.9.0 — devclaw run-import adapter: tolerant raw run JSON → governed task graph
 //
 // Real devclaw run records are schema-drifted across ~20 historical files
-// (surveyed 2026-09-04). This module owns the tolerant read side only:
-// a typed parse layer (parseDevclawRun) with a closed detector set, plus
-// in-repo raw fixtures (DEVCLAW_RUN_FIXTURES) mirroring the real samples.
-// Render + governed write live in the same module (generateRunWrites, v0.9 T3).
+// (surveyed 2026-09-04). This module owns the tolerant read side
+// (parseDevclawRun, closed detector set) and the canonical render side
+// (generateRunWrites): raw → canonical events → task-view writes. Fixtures
+// (DEVCLAW_RUN_FIXTURES) mirror real samples as embedded raw JSON — the
+// .devclaw file is an overwrite-per-run snapshot, so mirrors must be copies.
 //
 // Detector set (D1): substage-chain (subStageHistory) / stage-snapshot
 // (stages object of {status,...}) / stage-history (stageHistory) / unknown
@@ -13,7 +14,20 @@
 // ignored; explicit degradations go to warnings. Timeline order = the from
 // sequence, never time-sorted.
 //
+// Render (D2): nodes are task-typed and pipeline-run scoped —
+// `pipeline:<id>` (run root) / `pipeline:<id>:<name>` (events) — so stage
+// names never collide with the v0.7 role-map anchors (stage:PLAN et al).
+// Progression = `to depends-on from` edges + the chain head depends-on the
+// run root. stage-snapshot carries no history → zero edges (no invented
+// ordering). Import path (D4): writes go through GovernedWriteGate under
+// RUN_IMPORT_PRINCIPAL's allow-list only (default-deny for everyone else);
+// re-import of the same run is rejected (DuplicateWriteError → conflict),
+// never upserted.
+//
 // Licensed under the Apache License, Version 2.0
+
+import type { Edge, Node, Provenance } from "./model";
+import type { PermissionRule } from "./gate";
 
 export type RunShape = "stage-snapshot" | "stage-history" | "substage-chain" | "unknown";
 
@@ -255,4 +269,82 @@ export function parseDevclawRun(raw: unknown): RunParseResult {
 
   const runStatus = typeof raw.status === "string" ? raw.status : undefined;
   return { ok: true, shape, pipelineId, events, warnings, errors, ...(runStatus ? { runStatus } : {}) };
+}
+
+// ── Render: canonical events → governed writes (D2, D4) ─────────────────
+
+/** Trusted writer identity for run imports. Module constant — never read from params or raw run fields. */
+export const RUN_IMPORT_PRINCIPAL = "role:run-import-adapter";
+
+/** Single allow-list rule: run import only. Every other principal is default-deny (no rule matches). */
+export function runImportPermissionRules(): PermissionRule[] {
+  return [{ id: "run-import-add", principal: RUN_IMPORT_PRINCIPAL, subject: "*", action: "add-*", allowed: true }];
+}
+
+const runRootId = (pipelineId: string): string => `pipeline:${pipelineId}`;
+const eventId = (pipelineId: string, name: string): string => `pipeline:${pipelineId}:${name}`;
+
+/**
+ * Pure render: parsed run → task-view nodes/edges. No store/gate dependency.
+ * - run root `pipeline:<id>` (task) + one task node per event `pipeline:<id>:<name>`
+ * - chain faces: progression edges `to depends-on from`, plus the chain head
+ *   `depends-on` the run root; single-event chain heads also attach to the root
+ * - stage-snapshot: nodes only — zero edges (no history to order on, D2 honesty)
+ * Deterministic: nodes in event order (run root first), edges in event order.
+ * `opts.time` is injectable for deterministic replay/tests; defaults to now.
+ * `opts.source` names the input (fixture/file); defaults to `devclaw-run:<id>`.
+ */
+export function generateRunWrites(
+  parsed: RunParseResult,
+  opts?: { time?: string; source?: string }
+): { nodes: Node[]; edges: Edge[] } {
+  // ok:false (missing pipelineId) or unknown face → nothing graphable, honest empty
+  if (!parsed.ok || parsed.shape === "unknown") return { nodes: [], edges: [] };
+  const provenance: Provenance = {
+    actor: RUN_IMPORT_PRINCIPAL,
+    action: "import",
+    time: opts?.time ?? new Date().toISOString(),
+    source: opts?.source ?? `devclaw-run:${parsed.pipelineId}`,
+  };
+  const nodes: Node[] = [
+    {
+      id: runRootId(parsed.pipelineId),
+      type: "task",
+      attrs: { name: parsed.pipelineId, ...(parsed.runStatus ? { status: parsed.runStatus } : {}) },
+      provenance,
+    },
+  ];
+  for (const e of parsed.events) {
+    nodes.push({
+      id: eventId(parsed.pipelineId, e.name),
+      type: "task",
+      attrs: { name: e.name, ...(e.status ? { status: e.status } : {}) },
+      provenance,
+    });
+  }
+
+  const chain = parsed.shape === "substage-chain" || parsed.shape === "stage-history";
+  const edges: Edge[] = [];
+  if (chain && parsed.events.length > 0) {
+    // chain head attaches to the run root (run initiation precedes everything)
+    edges.push({
+      from: eventId(parsed.pipelineId, parsed.events[0].name),
+      to: runRootId(parsed.pipelineId),
+      predicate: "depends-on",
+      status: "active",
+      provenance,
+    });
+    for (const e of parsed.events) {
+      for (const next of e.precedes ?? []) {
+        edges.push({
+          from: eventId(parsed.pipelineId, next),
+          to: eventId(parsed.pipelineId, e.name),
+          predicate: "depends-on",
+          status: "active",
+          provenance,
+        });
+      }
+    }
+  }
+  return { nodes, edges };
 }
