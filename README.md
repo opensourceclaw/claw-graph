@@ -19,6 +19,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
+- ✅ **0.8.0 — evidence trace** (2026-09-04). `traceEvidence` (single-entity provenance + audit history), gated `includeProvenance` carry on subgraph/lineage reads (default off — output shape untouched), and `graph_trace` joins both agent surfaces (7 tools each). Purely additive.
 - ✅ **0.7.0 — governance bridging** (2026-09-04). Role-map **export adapter** (`generateRoleMapWrites` + `DEVCLAW_ROLE_MAP_SNAPSHOT` — devclaw personas/roles/stages import as governed C2 anchor nodes under `ROLE_MAP_PRINCIPAL`, re-import rejected not upserted) and claw-gov **matrix adapter** (`govPermissionChecker` — structural, duck-typed `GovMatrixLike`, zero claw-* imports, grep-guarded). Pure library addition: both surfaces (6 tools each) and the model untouched.
 - ✅ **0.6.0 — agent tooling** (2026-09-04). `graph_query_multi` (multi-center subgraph sets) and `graph_community` (connected-component clusters) join **both agent surfaces** — openclaw plugin 6 tools + pi `graphTools` 6, both appended read-only (five pure reads + one governed write); manifest `contracts.tools` 6. Purely additive; evolution propositions stay library-only.
 - ✅ **0.5.0 — query enhance + evolution lite** (2026-09-03). `querySubgraphs` multi-center sets (per-center attribution, report-level dedup), `findCommunities` active-edge connected components (coarse cluster read), `EvolutionStore` governed propositions (own channel, three-state, structurally no auto-apply). Purely additive library API.
@@ -29,19 +30,19 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Consumption
 
-### As an OpenClaw plugin (agents get the 6 graph tools)
+### As an OpenClaw plugin (agents get the 7 graph tools)
 
 ```sh
 # build, then install the tarball into a profile (isolated runtime; zero pollution of other configs)
 npm run build
 npm pack
-openclaw --profile <name> plugins install claw-graph-0.7.0.tgz \
+openclaw --profile <name> plugins install claw-graph-0.8.0.tgz \
   --force --accept-capabilities
 ```
 
 - `activation.onStartup: true` in `openclaw.plugin.json` makes the plugin load at gateway startup —
   no per-run tool registration needed. Verify with `openclaw --profile <name> plugins inspect claw-graph --runtime --json`
-  (expect `status: "loaded"` and the 6 `toolNames` listed).
+  (expect `status: "loaded"` and the 7 `toolNames` listed).
 - The manifest also declares `contracts.tools` (exact tool-name contract) and `configSchema`.
 
 ### Plugin configuration
@@ -63,8 +64,9 @@ openclaw --profile <name> plugins install claw-graph-0.7.0.tgz \
 | `graph_audit_read` | read the audit log (who/action/entity/when), optionally filtered by action/entity |
 | `graph_query_multi` | read-only, multi-center: serialize a subgraph **set** around `centers: string[]` (required) — one block per center in query order (hop attribution per center, shared edges kept per block), report-level dedup via `uniqueEdgesTraversed` vs `totalEdgesTraversed`, global `maxTokens` budget |
 | `graph_community` | read-only, coarse cluster read: connected components over active edges — archived edges disconnect, directionality irrelevant, isolated nodes are size-1; optional `minimumSize` filter |
+| `graph_trace` | evidence trace of one entity: resident provenance + (with `includeAudit`) full write history incl. before/after — `{kind:"node", id}` or `{kind:"edge", from, to, predicate}`; absent targets return `found:false`, never throw |
 
-The graph is exposed through these six tools only; there is no dump/load surface.
+The graph is exposed through these seven tools only; there is no dump/load surface.
 
 ### As a TypeScript library
 
@@ -83,8 +85,8 @@ import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLi
 ### As a pi agent plugin (matrix-pi style aggregation hosts)
 
 The `./pi` subpath exposes `graphTools: AgentTool[]` — the same capability surface as the OpenClaw
-plugin's six tools (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`
-/ `graph_query_multi` / `graph_community`), calling the `src` facades directly (no bridge).
+plugin's seven tools (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`
+/ `graph_query_multi` / `graph_community` / `graph_trace`), calling the `src` facades directly (no bridge).
 Write identity is the module constant `role:AgentUser`
 (the pi runtime has no config channel; principals never come from tool parameters).
 
@@ -204,6 +206,43 @@ safely denied. A host using the gov backend should write as a real AgentRole pri
 family: `Architect`/`Coder`…). Note the two lanes stay separate: role-map imports go through
 `roleMapPermissionRules` under `ROLE_MAP_PRINCIPAL`; the gov checker is a host-chosen
 alternative backend with its own default-deny closure.
+
+### Evidence trace (v0.8)
+
+One entity's **who/when/what** in a single read: `traceEvidence(g, target)` returns the
+entity's resident provenance — its **birth certificate** (who created or imported it) — plus,
+with `includeAudit`, its full write history (every add and update with before/after images).
+
+```ts
+import { traceEvidence, serializeEvidenceText } from "@opensourceclaw/claw-graph";
+
+// structured target — never a colon-joined string (persona:/role:/stage: ids embed colons)
+const ev = traceEvidence(store, { node: "task-1" });
+ev.found;                                      // false if absent — never throws
+ev.reason;                                     // narrative: "no such node in graph" / "no such edge" / ...
+
+const edgeEv = traceEvidence(store, {
+  edge: { from: "persona:friday", to: "role:Architect", predicate: "has-capability" },
+});
+edgeEv.provenance;                             // {actor, action: "import", time, source: "v9.0.0-rc.25"}
+
+// audit history via the runtime's audit store (the gate writes there; inject it when
+// constructing the query on the library face):
+const full = traceEvidence(store, { edge: { ... } }, { includeAudit: true, audit: auditStore });
+full.audit;                                    // seq-ascending entries: adds + updates with before/after
+```
+
+- **Division of labor (E5)**: entity provenance is the birth certificate — updates **never
+  rewrite it** (an edge update patches only status/confidence; its provenance keeps the
+  original importer). "Who last changed this and what changed" lives exclusively in the
+  **audit résumé** (`includeAudit`), which grows one entry per update while provenance stands.
+- `serializeEvidenceText(input, {maxTokens})` renders a deterministic narrative (created-by
+  line + `#seq` audit lines, chars/4 per-line budget, truncated flag); the plugin tool
+  (`graph_trace`) wraps both, injecting the runtime audit channel for `includeAudit`.
+- Graph query faces gain gated provenance carry: `includeProvenance` on `SubgraphQuery` /
+  `SubgraphSetQuery` / `LineageQuery` attaches each triple/lineage edge's source-edge
+  provenance. **Default off** — output rows stay byte-identical with the pre-v0.8 shape;
+  text rendering is untouched.
 
 ## Roles (devclaw inbox protocol)
 
