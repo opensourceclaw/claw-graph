@@ -145,4 +145,23 @@ describe("querySubgraphs (multi-center)", () => {
     expect(r.subgraphs[1].triples.length).toBe(1);
     expect(r.subgraphs[1].triples[0].object).toBe("a1");
   });
+
+  it("v0.8 includeProvenance: multi-center blocks carry source provenance; default keeps keys identical", () => {
+    const g = buildGraph();
+    const on = querySubgraphs(g, { centers: ["t1", "a2"], hops: 1, includeProvenance: true });
+    for (const block of on.subgraphs) {
+      for (const t of block.triples) {
+        expect(t.provenance).toEqual(g.getEdge(t.subject, t.object, t.predicate)!.provenance);
+      }
+    }
+    const off = querySubgraphs(g, { centers: ["t1", "a2"], hops: 1 });
+    for (const block of off.subgraphs) {
+      for (const t of block.triples) {
+        expect(Object.keys(t).sort()).toEqual(["hop", "object", "predicate", "subject"]);
+      }
+    }
+    // counts are provenance-blind (gating never affects traversal accounting)
+    expect(on.totalEdgesTraversed).toBe(off.totalEdgesTraversed);
+    expect(on.uniqueEdgesTraversed).toBe(off.uniqueEdgesTraversed);
+  });
 });

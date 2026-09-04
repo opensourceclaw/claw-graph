@@ -139,3 +139,23 @@ describe("queryLineage — determinism and edge cases", () => {
     expect(queryLineage(store, { start: "doc-spec", direction: "forward" }).nodes).toEqual([]);
   });
 });
+
+describe("queryLineage — provenance gating (v0.8 T3)", () => {
+  it("includeProvenance: each lineage edge carries its source edge's provenance (deep-equal)", () => {
+    const store = provGraph();
+    const r = queryLineage(store, { start: "agent-edith", direction: "forward", includeProvenance: true });
+    expect(r.edges).toHaveLength(2);
+    for (const le of r.edges) {
+      expect(le.provenance).toEqual(store.getEdge(le.subject, le.object, le.predicate)!.provenance);
+    }
+  });
+
+  it("default off (v0.7 shape): lineage edges keep exactly the four original keys", () => {
+    const store = provGraph();
+    const r = queryLineage(store, { start: "report-1", direction: "backward" });
+    expect(r.edges.length).toBeGreaterThan(0);
+    for (const le of r.edges) {
+      expect(Object.keys(le).sort()).toEqual(["depth", "object", "predicate", "subject"]);
+    }
+  });
+});

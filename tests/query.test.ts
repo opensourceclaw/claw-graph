@@ -186,3 +186,50 @@ describe("serializeSubgraph — edge cases", () => {
     expect(r.text).toBe("(agent-E, supervises, agent-F)");
   });
 });
+
+describe("serializeSubgraph — provenance gating (v0.8 T3)", () => {
+  function provOf(actor: string): Provenance {
+    return { actor, action: "add", time: "2026-09-03T00:00:00Z", source: `src:${actor}` };
+  }
+  function buildProvGraph() {
+    const store = new InMemoryGraphStore();
+    const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(ALLOW_ALL));
+    const g = gate.guarded(gateCtx);
+    g.addNode(task("task-A")).addNode(task("task-B")).addNode(task("task-C"));
+    g.addEdge({ from: "task-A", to: "task-B", predicate: "depends-on", status: "active", provenance: provOf("agent:alpha") })
+      .addEdge({ from: "task-B", to: "task-C", predicate: "depends-on", status: "active", provenance: provOf("agent:beta") });
+    g.commit();
+    return store;
+  }
+
+  it("includeProvenance: every triple carries the source edge's provenance (deep-equal)", () => {
+    const store = buildProvGraph();
+    const r = serializeSubgraph(store, { center: "task-B", includeProvenance: true });
+    expect(r.triples).toEqual([
+      { subject: "task-A", predicate: "depends-on", object: "task-B", hop: 0, provenance: store.getEdge("task-A", "task-B", "depends-on")!.provenance },
+      { subject: "task-B", predicate: "depends-on", object: "task-C", hop: 0, provenance: store.getEdge("task-B", "task-C", "depends-on")!.provenance },
+    ]);
+  });
+
+  it("default off (v0.7 shape): triples keep exactly the four original keys", () => {
+    const store = buildProvGraph();
+    const r = serializeSubgraph(store, { center: "task-B" });
+    for (const t of r.triples) {
+      expect(Object.keys(t).sort()).toEqual(["hop", "object", "predicate", "subject"]);
+    }
+    expect(r.triples[0]).toEqual({ subject: "task-A", predicate: "depends-on", object: "task-B", hop: 0 });
+  });
+
+  it("provenance stays out of the narrative and the token budget (text byte-identical on/off)", () => {
+    const store = buildProvGraph();
+    const off = serializeSubgraph(store, { center: "task-B", maxTokens: 1000 });
+    const on = serializeSubgraph(store, { center: "task-B", maxTokens: 1000, includeProvenance: true });
+    expect(on.text).toBe(off.text);
+    expect(on.truncated).toBe(false);
+    // same budget cuts identically whether provenance is on or off
+    const tight = serializeSubgraph(store, { center: "task-B", maxTokens: 5, includeProvenance: true });
+    const tightOff = serializeSubgraph(store, { center: "task-B", maxTokens: 5 });
+    expect(tight.truncated).toBe(true);
+    expect(tight.text).toBe(tightOff.text);
+  });
+});
