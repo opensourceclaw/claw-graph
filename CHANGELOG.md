@@ -2,6 +2,25 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.9.0] — 2026-09-04
+
+### Added
+
+v0.9 是 devclaw run-import 版：真实 devclaw run 记录经**宽容解析 + 固定形状渲染 + 受管导入**落 task 推进链。纯 additive——模型注册表/存储/gate/查询语义/双插件 7-tool 面零改动,core 无新依赖;prove 面全复用（querySubgraphs/traceEvidence/audit）,零新叙述 API。
+
+- **parse 层**(新 `src/run_import.ts`,index umbrella export)
+  - `parseDevclawRun(raw)`：四型 detector 闭集——subStageHistory→substage-chain / stages 对象{status}→stage-snapshot / stageHistory(含 from:"" 起点)→stage-history / 有 pipelineId 无可识别面→unknown(宽容跳过);pipelineId 缺失 = 唯一硬错误(ok:false,跳该条)
+  - 宽容降级不 throw:坏 from/to 跳条 + warning、缺失/不可转 ms-epoch → at 省略(成功则 ISO-8601)、gate 布尔/未知顶层键静默忽略、from:"" 不建空串节点;链序 = from 序列序(绝不时间排序)
+  - `DEVCLAW_RUN_FIXTURES` 三型**内嵌 raw JSON 副本**(E2 覆盖式漂移实证——.devclaw 每 run 覆盖,镜像必须内嵌;头注释源路径 + 镜像日期)
+- **渲染 + 落 gate**
+  - `generateRunWrites(parsed)` 纯函数：run 根 `pipeline:<id>` + 事件 `pipeline:<id>:<name>`(全 task 型,不撞 role-map stage: 命名空间);链型 `to depends-on from` + 链头 depends-on run 根;**stage-snapshot 零边**(status 快照不伪造序,测试显式断言);provenance{actor, action:"import", time(可注入), source};确定性序
+  - `RUN_IMPORT_PRINCIPAL` = role:run-import-adapter + 单条白名单 rule;**default-deny**(他 principal 同 ops 全拒,测试锁);重导同 pipelineId → conflict 拒(非 upsert),首导完整保留
+  - note/gate 布尔/version 不进 attrs(E8 task schema additionalProperties:false 无槽位)——宽容丢弃,缺口归 gap report
+- **prove + 缺口**(design D5)
+  - 示范叙述测试锁:e2e-full 13 事件 + 12 链边 + run 根精确枚举;hops 1/2/3/20 自 run 根向外渐进;traceEvidence 叙述行锁 D5 demo 形态
+  - `docs/design/claw-graph-v0.9-run-field-gap-report.md`：实测驱动 L1b 决策依据——executor/codeAgent 归属、note/reason 槽位、commit-artifact、authorization、快照覆盖史(sidecar/累积)
+- **质量基线**:258 tests / 21 files 全绿(vitest 4 + tsc clean,基线 225 + 33 新增);版本四处 0.8.0→0.9.0;新文件含 RunParseResult 可选 runStatus 实现补充(见回执)
+
 ## [0.8.0] — 2026-09-04
 
 ### Added
