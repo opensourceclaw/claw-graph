@@ -1,0 +1,209 @@
+// claw-graph v0.9 — render + governed-write tests (run-import T3): canonical
+// task graph shape, pipeline-scoped naming, zero-edge stage-snapshot, gate
+// import under RUN_IMPORT_PRINCIPAL, re-import conflict, default-deny.
+//
+// Licensed under the Apache License, Version 2.0
+
+import { describe, expect, it } from "vitest";
+import { InMemoryAuditStore } from "../src/audit";
+import type { AuditStore } from "../src/audit";
+import { DEFAULT_INVARIANTS, DefaultPermissionChecker, GovernedWriteGate } from "../src/gate";
+import type { GraphStore } from "../src/store";
+import { InMemoryGraphStore } from "../src/store";
+import type { Edge, Node } from "../src/model";
+import { traceEvidence } from "../src/evidence";
+import { querySubgraphs } from "../src/query";
+import {
+  DEVCLAW_RUN_FIXTURES,
+  RUN_IMPORT_PRINCIPAL,
+  generateRunWrites,
+  parseDevclawRun,
+  runImportPermissionRules,
+} from "../src/run_import";
+
+const FIXED_TIME = "2026-09-04T12:00:00.000Z";
+
+interface RunHarness {
+  store: GraphStore;
+  audit: AuditStore;
+  gate: GovernedWriteGate;
+}
+
+function harness(): RunHarness {
+  const audit = new InMemoryAuditStore();
+  const store = new InMemoryGraphStore();
+  const gate = new GovernedWriteGate(
+    store,
+    new DefaultPermissionChecker(runImportPermissionRules()),
+    DEFAULT_INVARIANTS,
+    audit
+  );
+  return { store, audit, gate };
+}
+
+function importRaw(h: RunHarness, raw: Record<string, unknown>, source: string): void {
+  const parsed = parseDevclawRun(raw);
+  expect(parsed.ok).toBe(true);
+  const { nodes, edges } = generateRunWrites(parsed, { time: FIXED_TIME, source });
+  const guard = h.gate.guarded({ principal: RUN_IMPORT_PRINCIPAL });
+  for (const n of nodes) guard.addNode(n);
+  for (const e of edges) guard.addEdge(e);
+  guard.commit();
+}
+
+describe("canonical graph shape (D2)", () => {
+  it("substage-chain: run root + 13 event nodes, 13 depends-on edges (head→root + 12)", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const ids = Array.from(h.store.nodes()).map((n) => n.id).sort();
+    expect(ids).toHaveLength(14);
+    expect(ids[0]).toBe("pipeline:e2e-full");
+    expect(ids).toContain("pipeline:e2e-full:requirements");
+    expect(ids).toContain("pipeline:e2e-full:git-commit");
+    expect(ids).not.toContain("stage:PLAN"); // no role-map namespace pollution
+    const edges = Array.from(h.store.edges());
+    expect(edges).toHaveLength(13);
+    // chain head depends-on the run root
+    expect(edges.some((e) => e.from === "pipeline:e2e-full:requirements" && e.to === "pipeline:e2e-full")).toBe(true);
+    // progression: to depends-on from
+    expect(
+      edges.some((e) => e.from === "pipeline:e2e-full:architecture" && e.to === "pipeline:e2e-full:requirements")
+    ).toBe(true);
+    expect(
+      edges.some((e) => e.from === "pipeline:e2e-full:git-commit" && e.to === "pipeline:e2e-full:acceptance")
+    ).toBe(true);
+  });
+
+  it("stage-history: run root + PLAN + CODE, PLAN head depends-on root, CODE depends-on PLAN", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.stageHistory, "fixture:stageHistory");
+    const ids = Array.from(h.store.nodes()).map((n) => n.id).sort();
+    expect(ids).toEqual(["pipeline:pipeline-20260810-rc20", "pipeline:pipeline-20260810-rc20:CODE", "pipeline:pipeline-20260810-rc20:PLAN"]);
+    const edges = Array.from(h.store.edges());
+    expect(edges).toHaveLength(2);
+    expect(edges.some((e) => e.from === "pipeline:pipeline-20260810-rc20:PLAN" && e.to === "pipeline:pipeline-20260810-rc20")).toBe(true);
+    expect(edges.some((e) => e.from === "pipeline:pipeline-20260810-rc20:CODE" && e.to === "pipeline:pipeline-20260810-rc20:PLAN")).toBe(true);
+  });
+
+  it("stage-snapshot: nodes only, ZERO edges (explicit noise guard)", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.stageSnapshot, "fixture:stageSnapshot");
+    const nodes = Array.from(h.store.nodes());
+    expect(nodes).toHaveLength(10); // run root + 9 stages
+    expect(Array.from(h.store.edges())).toHaveLength(0);
+    const plan = nodes.find((n) => n.id === "pipeline:pipeline-clawgraph-v090:PLAN");
+    expect(plan?.attrs).toEqual({ name: "PLAN", status: "in_progress" });
+    const root = nodes.find((n) => n.id === "pipeline:pipeline-clawgraph-v090");
+    expect(root?.attrs).toEqual({ name: "pipeline-clawgraph-v090", status: "in_progress" });
+  });
+
+  it("single-event chain (empty history + current substage) still attaches to the run root", () => {
+    const h = harness();
+    importRaw(h, { pipelineId: "p-now", subStageHistory: [], currentSubStage: "detailed-design" }, "fixture:single");
+    const edges = Array.from(h.store.edges());
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({
+      from: "pipeline:p-now:detailed-design",
+      to: "pipeline:p-now",
+      predicate: "depends-on",
+    });
+  });
+
+  it("unknown face / ok:false parse → generateRunWrites yields empty writes", () => {
+    const parsed = parseDevclawRun({ pipelineId: "mystery" });
+    expect(generateRunWrites(parsed)).toEqual({ nodes: [], edges: [] });
+    const bad = parseDevclawRun({ subStageHistory: [] });
+    expect(generateRunWrites(bad)).toEqual({ nodes: [], edges: [] });
+  });
+});
+
+describe("provenance + determinism", () => {
+  it("every node/edge carries import provenance under RUN_IMPORT_PRINCIPAL", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const expected = {
+      actor: RUN_IMPORT_PRINCIPAL,
+      action: "import",
+      time: FIXED_TIME,
+      source: "fixture:substageChain",
+    };
+    for (const n of Array.from(h.store.nodes())) expect(n.provenance).toEqual(expected);
+    for (const e of Array.from(h.store.edges())) expect(e.provenance).toEqual(expected);
+  });
+
+  it("deterministic: same raw re-parsed + re-generated deep-equals (injected time)", () => {
+    const a = generateRunWrites(parseDevclawRun(DEVCLAW_RUN_FIXTURES.substageChain), { time: FIXED_TIME, source: "x" });
+    const b = generateRunWrites(parseDevclawRun(DEVCLAW_RUN_FIXTURES.substageChain), { time: FIXED_TIME, source: "x" });
+    expect(a).toEqual(b);
+    const sa = generateRunWrites(parseDevclawRun(DEVCLAW_RUN_FIXTURES.stageSnapshot), { time: FIXED_TIME, source: "x" });
+    const sb = generateRunWrites(parseDevclawRun(DEVCLAW_RUN_FIXTURES.stageSnapshot), { time: FIXED_TIME, source: "x" });
+    expect(sa).toEqual(sb);
+    // stage-snapshot writes are pure nodes in declared key order
+    expect(sa.nodes.map((n) => n.id).slice(0, 3)).toEqual([
+      "pipeline:pipeline-clawgraph-v090",
+      "pipeline:pipeline-clawgraph-v090:PLAN",
+      "pipeline:pipeline-clawgraph-v090:CODE",
+    ]);
+  });
+});
+
+describe("governed import (D4)", () => {
+  it("audit records every write with principal = RUN_IMPORT_PRINCIPAL", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const entries = h.audit.readAudit({});
+    // 14 add-node + 13 add-edge = 27 governed writes, one tx
+    expect(entries).toHaveLength(27);
+    expect(entries.every((e) => e.principal === RUN_IMPORT_PRINCIPAL)).toBe(true);
+    expect(entries.filter((e) => e.action === "add-edge")).toHaveLength(13);
+    expect(entries.every((e) => e.action === "add-node" || e.action === "add-edge")).toBe(true);
+  });
+
+  it("re-import of the same run is rejected (conflict, not upsert) — first import intact", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    expect(() => importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain")).toThrow(/conflict|exists|Duplicate/);
+    expect(Array.from(h.store.nodes())).toHaveLength(14);
+    expect(Array.from(h.store.edges())).toHaveLength(13);
+  });
+
+  it("default-deny: every other principal is rejected for the same ops", () => {
+    const h = harness();
+    const writes = generateRunWrites(parseDevclawRun(DEVCLAW_RUN_FIXTURES.substageChain), { time: FIXED_TIME, source: "x" });
+    const guard = h.gate.guarded({ principal: "role:AgentUser" });
+    expect(() => guard.addNode(writes.nodes[0])).toThrow(/denied|permission|not allowed/);
+    // nothing was written
+    expect(Array.from(h.store.nodes())).toHaveLength(0);
+  });
+});
+
+describe("queryability (D5 prove face)", () => {
+  it("querySubgraphs view:task from the run root sees the whole progression chain", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const result = querySubgraphs(h.store, { centers: ["pipeline:e2e-full"], hops: 20, view: "task" });
+    const triples = result.subgraphs[0].triples;
+    expect(triples.some((t) => t.subject === "pipeline:e2e-full:architecture" && t.predicate === "depends-on" && t.object === "pipeline:e2e-full:requirements")).toBe(true);
+    expect(triples.some((t) => t.subject === "pipeline:e2e-full:git-commit" && t.object === "pipeline:e2e-full:acceptance")).toBe(true);
+    expect(triples.some((t) => t.subject === "pipeline:e2e-full:requirements" && t.object === "pipeline:e2e-full")).toBe(true);
+  });
+
+  it("traceEvidence on one event node answers provenance (who imported, from where)", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.substageChain, "fixture:substageChain");
+    const ev = traceEvidence(h.store, { node: "pipeline:e2e-full:git-commit" });
+    expect(ev.found).toBe(true);
+    expect(ev.kind).toBe("node");
+    expect(ev.provenance).toEqual({
+      actor: RUN_IMPORT_PRINCIPAL,
+      action: "import",
+      time: FIXED_TIME,
+      source: "fixture:substageChain",
+    });
+    if (ev.kind === "node" && ev.entity) {
+      expect(ev.entity).toMatchObject({ attrs: { name: "git-commit" } });
+    }
+    const missing = traceEvidence(h.store, { node: "pipeline:e2e-full:deploy" });
+    expect(missing.found).toBe(false);
+  });
+});
