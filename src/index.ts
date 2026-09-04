@@ -110,3 +110,7 @@ export type { GovCheckerOptions, GovMatrixLike } from "./gov_adapter";
 // ── v0.8: evidence trace (single-entity provenance + audit history) ──────
 export { serializeEvidenceText, traceEvidence } from "./evidence";
 export type { EntityEvidence, EvidenceRenderInput, EvidenceTarget, TraceOptions } from "./evidence";
+
+// ── v0.9: devclaw run-record import adapter (tolerant parse → governed task graph) ─
+export { DEVCLAW_RUN_FIXTURES, RUN_IMPORT_PRINCIPAL, generateRunWrites, parseDevclawRun, runImportPermissionRules } from "./run_import";
+export type { RunEvent, RunParseResult, RunShape } from "./run_import";
