@@ -11,7 +11,7 @@
 // Licensed under the Apache License, Version 2.0
 
 import { VIEWS } from "./model";
-import type { Edge, EdgePredicate, NodeId, ViewName } from "./model";
+import type { Edge, EdgePredicate, NodeId, Provenance, ViewName } from "./model";
 import type { GraphStore } from "./store";
 
 export interface Triple {
@@ -20,6 +20,8 @@ export interface Triple {
   object: NodeId;
   /** BFS layer at which the edge first appears (min of both endpoints). */
   hop: number;
+  /** v0.8 (gated): the source edge's provenance when includeProvenance is on. */
+  provenance?: Provenance;
 }
 
 export interface SubgraphQuery {
@@ -33,6 +35,8 @@ export interface SubgraphQuery {
   /** Token budget; rough estimate chars/4 per line. Truncation keeps nearer hops. */
   maxTokens?: number;
   includeArchived?: boolean; // default false
+  /** v0.8 (default false): attach each triple's source-edge provenance. */
+  includeProvenance?: boolean;
 }
 
 export interface SubgraphResult {
@@ -53,6 +57,8 @@ export interface SubgraphSetQuery {
   /** Global budget across the concatenated per-center text (chars/4 estimate). */
   maxTokens?: number;
   includeArchived?: boolean; // default false
+  /** v0.8 (default false): attach each triple's source-edge provenance. */
+  includeProvenance?: boolean;
 }
 
 export interface PerCenterSubgraph {
@@ -126,7 +132,8 @@ function filterTriples(
   edges: Edge[],
   hopByNode: Map<NodeId, number>,
   includeArchived: boolean,
-  allowedPredicates?: EdgePredicate[]
+  allowedPredicates?: EdgePredicate[],
+  includeProvenance?: boolean
 ): Triple[] {
   return edges
     .filter((e) => includeArchived || e.status === "active")
@@ -134,7 +141,13 @@ function filterTriples(
     .filter((e) => hopByNode.has(e.from) && hopByNode.has(e.to))
     .map((e) => {
       const hop = Math.min(hopByNode.get(e.from)!, hopByNode.get(e.to)!);
-      return { subject: e.from, predicate: e.predicate, object: e.to, hop };
+      return {
+        subject: e.from,
+        predicate: e.predicate,
+        object: e.to,
+        hop,
+        ...(includeProvenance ? { provenance: e.provenance } : {}),
+      };
     })
     .sort(compareTriples);
 }
@@ -179,7 +192,7 @@ export function serializeSubgraph(g: GraphStore, q: SubgraphQuery): SubgraphResu
   const { edges, keys } = collectCandidates(g, hopByNode);
   const edgesTraversed = keys.size;
 
-  const triples = filterTriples(edges, hopByNode, includeArchived, allowedPredicates);
+  const triples = filterTriples(edges, hopByNode, includeArchived, allowedPredicates, q.includeProvenance ?? false);
   const { lines, truncated } = renderLines(triples, q.maxTokens, 0);
 
   return { triples, text: lines.join("\n"), truncated, edgesTraversed };
@@ -213,7 +226,7 @@ export function querySubgraphs(g: GraphStore, q: SubgraphSetQuery): SubgraphSetR
     const { edges, keys } = collectCandidates(g, hopByNode);
     for (const k of keys) uniqueKeys.add(k);
     totalEdgesTraversed += keys.size;
-    const triples = filterTriples(edges, hopByNode, includeArchived, allowedPredicates);
+    const triples = filterTriples(edges, hopByNode, includeArchived, allowedPredicates, q.includeProvenance ?? false);
     // Global budget: rendered lines consume the shared char count in order.
     const r = renderLines(triples, q.maxTokens, chars);
     chars = r.chars;
