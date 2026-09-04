@@ -244,6 +244,54 @@ full.audit;                                    // seq-ascending entries: adds + 
   provenance. **Default off** — output rows stay byte-identical with the pre-v0.8 shape;
   text rendering is untouched.
 
+### Devclaw run-record import (v0.9)
+
+Real devclaw run records (schema-drifted across historical samples) import into the graph as
+**task progressions scoped to one pipeline run** — raw run JSON → tolerant parse → canonical
+task-view writes → governed commit. Three schema faces are supported:
+
+| Raw face | Detected by | Imported as |
+|---|---|---|
+| **substage-chain** | `subStageHistory` transitions | run root + per-substage task nodes, `to depends-on from` chain + head depends-on root |
+| **stage-history** | `stageHistory` (incl. `from:""` start) | run root + per-stage task nodes, same chain shape |
+| **stage-snapshot** | `stages` object of `{status,...}` | run root + per-stage task nodes, **zero edges** (status only — no invented ordering) |
+
+Anything else carrying a `pipelineId` is tolerated as an unknown face (no graph); a record
+missing `pipelineId` is the one hard error (`ok:false`). Degradations (bad transitions,
+unconvertible ms-epoch timestamps, missing gate booleans, unknown top-level keys) never throw.
+
+```ts
+import { parseDevclawRun, generateRunWrites, runImportPermissionRules,
+         RUN_IMPORT_PRINCIPAL, DEVCLAW_RUN_FIXTURES } from "@opensourceclaw/claw-graph";
+
+const parsed = parseDevclawRun(rawRunJson);      // {ok, shape, events, warnings, ...}
+if (!parsed.ok) return;                          // missing pipelineId — skip the record
+const { nodes, edges } = generateRunWrites(parsed); // provenance {actor, action: "import", time, source}
+const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(runImportPermissionRules()), DEFAULT_INVARIANTS, audit);
+const g = gate.guarded({ principal: RUN_IMPORT_PRINCIPAL }); // "role:run-import-adapter" — module constant
+for (const n of nodes) g.addNode(n);
+for (const e of edges) g.addEdge(e);
+g.commit();                                      // single transaction; every write audited
+```
+
+- **Scope**: ids are pipeline-run namespaced (`pipeline:<id>` run root / `pipeline:<id>:<name>`
+  events) — they can never collide with the role-map `stage:`/`role:`/`persona:` anchors.
+  Deterministic render with injectable `time`/`source` for replay and tests.
+- **Governed import**: the rules allow-list `RUN_IMPORT_PRINCIPAL` only — every other
+  principal is default-deny. Re-import of the same `pipelineId` is rejected as a conflict
+  (`DuplicateWriteError`), never upserted; the first import stays intact.
+- **Model-honest limits**: `note`/`version`/gate booleans have no `attrs` slot (task schema
+  `additionalProperties:false`) and are dropped tolerantly; stage-snapshot imports nodes only.
+  Prove: `querySubgraphs view:task` from the run root sees the whole chain; `traceEvidence`
+  on any event answers who imported it and from where.
+- **L1b (upcoming)**: devclaw records can't yet carry executor/codeAgent attribution,
+  commit artifacts, authorization, or stage-snapshot history — the evidence-driven gap list
+  lives in `docs/design/claw-graph-v0.9-run-field-gap-report.md` and feeds the next devclaw
+  record-enhancement iteration (L1b), not this adapter.
+- **Fixture refresh**: `DEVCLAW_RUN_FIXTURES` embeds raw JSON mirrors of real run records
+  (`.devclaw` is overwritten per run — mirrors must be embedded copies). When a source file
+  drifts → re-copy the mirror + bump the "mirrored at" note in `src/run_import.ts`.
+
 ## Roles (devclaw inbox protocol)
 
 Friday (Architect/plan-commit) · Jarvis (Code) · Edith (Test) · Karen (Release) · Peter (Owner)
