@@ -7,7 +7,7 @@
 //
 // Licensed under the Apache License, Version 2.0
 
-import type { EdgePredicate, NodeId } from "./model";
+import type { EdgePredicate, NodeId, Provenance } from "./model";
 import type { GraphStore } from "./store";
 
 export type LineageDirection = "forward" | "backward";
@@ -30,6 +30,8 @@ export interface LineageEdge {
   object: NodeId;
   /** Walk depth: 1 = direct relation from the start node. */
   depth: number;
+  /** v0.8 (gated): the source edge's provenance when includeProvenance is on. */
+  provenance?: Provenance;
 }
 
 export interface LineageQuery {
@@ -38,6 +40,8 @@ export interface LineageQuery {
   /** Overrides the direction's default predicate set. */
   predicates?: EdgePredicate[];
   maxDepth?: number; // default 10
+  /** v0.8 (default false): attach each lineage edge's source-edge provenance. */
+  includeProvenance?: boolean;
 }
 
 export interface LineageResult {
@@ -65,7 +69,13 @@ export function queryLineage(g: GraphStore, q: LineageQuery): LineageResult {
         if (visited.has(e.to)) continue;
         visited.add(e.to);
         nodes.push(e.to);
-        edges.push({ subject: e.from, predicate: e.predicate, object: e.to, depth });
+        edges.push({
+          subject: e.from,
+          predicate: e.predicate,
+          object: e.to,
+          depth,
+          ...(q.includeProvenance ? { provenance: e.provenance } : {}),
+        });
         next.push(e.to);
       }
     }
