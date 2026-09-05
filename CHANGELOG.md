@@ -2,6 +2,20 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.11.0] — 2026-09-05
+
+### Added
+
+v0.11 是 Audit Evidence Package 消费版:运行闭环的审计证据包「图聚合(gather) + 双源核对(crossCheck R1/R2/R3) + contentHash 自述 + 双层渲染」——合规集成方(银行/政务管道)调用即得可验证证据。纯 additive——store/gate/查询/导入路径零改,core 零新依赖(fetch = node 18+ 全局),零新 export 子路径,插件 7-tool 面不动。
+
+- **T2 图侧聚合 + registry 快照**(`src/evidence_bundle.ts`):27 项快照(源码实证纠正 review 勘误 26 项——TEST 4 含 e2e-scenarios,Peter 裁决 2026-09-05,见回执);`gatherRunEvidence` 前缀过滤 + registry 定义序(永不插入序)+ persona→executor 反查(test≡edith)+ importedAt=provenance.time / auditSeq=首条 add-node(缺 audit 注入降级)。E2/E3 诚实边界:completedAt 永不从图合成
+- **T3 GitHub 锚点适配器**(`src/github_anchors.ts`):`GithubAnchors` 注入接缝 + `githubHttpAnchors`(fetch 实现);404→undefined(确定缺席)vs 5xx/网络/不可解析→`GithubUnavailableError`;F2 真实响应副本(2026-09-05 gh api 实测)喂注入 fake 零网络;E5 偏差实测值锁定(devclaw v9.8.0→90b0b38c、claw-graph v0.10.0→fb3d041)
+- **T4 bundle 组装 + crossCheck + contentHash**:`collectPipelineEvidence(store, opts)` 聚合图 + raw mirror 旁证 + GitHub 锚点;R1 release 存在性(github-release 事件本体核查:completed×404=mismatch、pending×404=ok、adapter 不可达=missing 且**不被 R2 ok 抬升**)、R2 executor 双源比对(raw 缺=missing 从不判 mismatch)、R3 tag deref 呈现非判(E5 偏差如实呈现);anchors 仅挂 github-release/npm-publish;`contentHash` = sha256(canonical JSON 去自身字段);`opts.now` 确定性
+- **T5 渲染**(`src/evidence_render.ts`):双层 markdown(执行摘要五问表 + 全量锚点附录);`!!! MISMATCH !!!` 醒目标记(摘要与附录同标 + 摘要点名,首屏不藏);maxTokens chars/4 预算 + truncated 标志(serializeEvidenceText 惯例);`serializeEvidenceJson` canonical 键序无预算;F1+F2 ok 链 golden 逐字节锁(五问对上真实锚点)
+- README v0.11 段;设计文档勘误订正(registry 26→27 项含 e2e-scenarios、TEST 3→4、余 18→20 无 role)
+
+版本 0.11.0 四处(package.json / openclaw.plugin.json / 两插件入口头);release notes compare v0.10.0...v0.11.0。
+
 ## [0.10.0] — 2026-09-05
 
 ### Added
