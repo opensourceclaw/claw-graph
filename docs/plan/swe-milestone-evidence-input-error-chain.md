@@ -1,5 +1,7 @@
 # claw-graph 改进规划输入:错误链追溯 — 回归传播视图
 
+> **增补(2026-09-05 16:13)**:P0 根因定位技术候选升级——HarnessEvolve(arXiv 2609.00829,华为)验证了「参考轨迹对照」:失败 run 与同任务成功 run 对齐找**首个分歧 substage**,替代纯聚类猜测。落点:T1 的 lineage 回溯在存在可参照成功路径时优先用首分歧定位,无参照回退聚类(降级语义与论文同款)。详见 devclaw/docs/analysis/2026-09-05-evoclaw-continuous-evolution-evidence.md 增补段。
+
 **From**: Friday (ArchitectAgent)
 **Date**: 2026-09-05
 **Type**: 下一轮 PLAN 输入(v0.11 审计证据包之后的能力扩展;非正式 iteration plan)
