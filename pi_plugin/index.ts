@@ -1,4 +1,4 @@
-// claw-graph v0.9.0 — pi agent Runtime Plugin Entry: graphTools (AgentTool[])
+// claw-graph v0.10.0 — pi agent Runtime Plugin Entry: graphTools (AgentTool[])
 //
 // Family pi-plugin contract (<name>Tools: AgentTool[] — matrix-pi aggregation
 // host does `await import("claw-graph/pi")` and spreads graphTools into
