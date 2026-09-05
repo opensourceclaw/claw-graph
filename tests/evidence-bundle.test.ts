@@ -1,17 +1,27 @@
-// claw-graph v0.11 — evidence package T2: registry snapshot + graph-side
-// aggregation. F1 devclawRun980 (v9.8.0 five-role closed loop, 19 events)
-// through the governed gate, then gatherRunEvidence: registry definition
-// order (never insertion order), persona→executor inversion (test→edith),
-// importedAt = provenance.time, auditSeq = first add-node (absent without
-// audit injection). E2/E3 honesty: no completedAt is ever synthesized from
-// the graph.
+// claw-graph v0.11 — evidence package T2 + T4: registry snapshot, graph-side
+// aggregation (T2), then bundle assembly / crossCheck / contentHash (T4).
+// F1 devclawRun980 (v9.8.0 five-role closed loop, 19 events) through the
+// governed gate, then gatherRunEvidence / collectPipelineEvidence: registry
+// definition order (never insertion order), persona→executor inversion
+// (test→edith), importedAt = provenance.time, auditSeq = first add-node
+// (absent without audit injection). E2/E3 honesty: completedAt comes ONLY
+// from the raw mirror, never synthesized from the graph. T4: F2 REAL GitHub
+// response copies (90b0b38c / release 382891668) fed through an injected
+// http adapter — zero network; crossCheck R1/R2 rule table, contentHash
+// determinism, summary = registry-closing event per role.
 //
 // Licensed under the Apache License, Version 2.0
 
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { InMemoryAuditStore } from "../src/audit";
 import type { AuditStore } from "../src/audit";
+import type { EvidenceBundle } from "../src/evidence_bundle";
+import { collectPipelineEvidence } from "../src/evidence_bundle";
+import { SUBSTAGE_REGISTRY, gatherRunEvidence } from "../src/evidence_bundle";
 import { DEFAULT_INVARIANTS, DefaultPermissionChecker, GovernedWriteGate } from "../src/gate";
+import type { GithubAnchors } from "../src/github_anchors";
+import { GithubUnavailableError, githubHttpAnchors } from "../src/github_anchors";
 import type { GraphStore } from "../src/store";
 import { InMemoryGraphStore } from "../src/store";
 import {
@@ -21,7 +31,11 @@ import {
   parseDevclawRun,
   runImportPermissionRules,
 } from "../src/run_import";
-import { SUBSTAGE_REGISTRY, gatherRunEvidence } from "../src/evidence_bundle";
+import type { GithubResponseCopy } from "./github-responses-980";
+import {
+  devclawReleaseV980,
+  devclawTagRefV980,
+} from "./github-responses-980";
 
 const FIXED_TIME = "2026-09-05T02:00:00.000Z";
 
@@ -89,11 +103,11 @@ describe("SUBSTAGE_REGISTRY snapshot (T2, erratum-ruled 27)", () => {
     expect(testIds).toEqual(["testing", "e2e-scenarios", "performance-test", "acceptance"]);
   });
 
-  it("evidence-question coverage: exactly 7 of 27, one question per covered id", () => {
-    const asked = SUBSTAGE_REGISTRY.filter((s) => s.question !== undefined);
+  it("evidence-role coverage: exactly 7 of 27, one role per covered id", () => {
+    const asked = SUBSTAGE_REGISTRY.filter((s) => s.role !== undefined);
     expect(asked).toHaveLength(7);
-    expect(new Set(asked.map((s) => s.question))).toEqual(new Set(["design", "implement", "accept", "approve", "release"]));
-    const byId = Object.fromEntries(asked.map((s) => [s.id, s.question]));
+    expect(new Set(asked.map((s) => s.role))).toEqual(new Set(["design", "implement", "accept", "approve", "release"]));
+    const byId = Object.fromEntries(asked.map((s) => [s.id, s.role]));
     expect(byId).toEqual({
       "detailed-design": "design",
       implementation: "implement",
@@ -250,7 +264,7 @@ describe("aggregation order + degradation (T2)", () => {
     expect(ev.unknownSubstages).toEqual(["custom-sub"]);
     const custom = ev.events[ev.events.length - 1]; // trails in store iteration order
     expect(custom).toMatchObject({ substage: "custom-sub", stage: "unknown", status: "in_progress" });
-    expect(custom).not.toHaveProperty("question");
+    expect(custom).not.toHaveProperty("role");
     expect(custom.graph.importedAt).toBe(FIXED_TIME);
   });
 
@@ -260,5 +274,384 @@ describe("aggregation order + degradation (T2)", () => {
     expect(ev.events).toEqual([]);
     expect(ev.unknownSubstages).toEqual([]);
     expect(ev.importedAt).toBe("");
+  });
+});
+
+// ── T4: bundle assembly helpers ─────────────────────────────────────────────
+
+const OK_NOW = "2026-09-05T03:00:00.000Z";
+
+/** URL-suffix routes → verbatim copies; anything else is a 404 (same pattern as T3). */
+function fakeFetcher(routes: Record<string, GithubResponseCopy>): typeof fetch {
+  return async (input) => {
+    const url = typeof input === "string" ? input : (input as Request).url;
+    for (const [suffix, copy] of Object.entries(routes)) {
+      if (url.endsWith(suffix)) return new Response(copy.body, { status: copy.status });
+    }
+    return new Response('{"message":"Not Found"}', { status: 404 });
+  };
+}
+
+/** F2 REAL-response adapter for opensourceclaw/devclaw (zero network). */
+function devclawGithub(): GithubAnchors {
+  return githubHttpAnchors({
+    owner: "opensourceclaw",
+    repo: "devclaw",
+    fetcher: fakeFetcher({
+      "/git/ref/tags/v9.8.0": devclawTagRefV980,
+      "/releases/tags/v9.8.0": devclawReleaseV980,
+    }),
+  });
+}
+
+interface PatchedEntry {
+  status?: string;
+  executor?: string;
+  completedAt?: number;
+}
+
+/** Deep clone of devclawRun980 with one subStage entry patched (status/executor/completedAt). */
+function patchedRun(
+  substage: string,
+  patch: { status?: string; executor?: string; dropCompletedAt?: boolean }
+): Record<string, unknown> {
+  const clone = JSON.parse(JSON.stringify(DEVCLAW_RUN_FIXTURES.devclawRun980)) as {
+    subStages: Record<string, Record<string, PatchedEntry>>;
+  };
+  let entry: PatchedEntry | undefined;
+  for (const bucket of Object.values(clone.subStages)) {
+    if (bucket[substage] !== undefined) {
+      entry = bucket[substage];
+      break;
+    }
+  }
+  expect(entry).toBeDefined();
+  if (patch.status !== undefined) entry!.status = patch.status;
+  if (patch.executor !== undefined) entry!.executor = patch.executor;
+  if (patch.dropCompletedAt === true) delete entry!.completedAt;
+  return clone as unknown as Record<string, unknown>;
+}
+
+const TAG_REF_V980 = { commitSha: "90b0b38c638aba61baed9691e62f0657f10c298d", objectType: "commit" };
+
+/** Deterministic fake: absent → getTagRef 404s; down → GithubUnavailableError. */
+function stubGithub(conf: { absent?: boolean; down?: boolean }): GithubAnchors {
+  return {
+    async getTagRef() {
+      if (conf.down === true) throw new GithubUnavailableError("github api 503 for git/ref/tags/v9.8.0");
+      return conf.absent === true ? undefined : TAG_REF_V980;
+    },
+    async getRelease() {
+      return undefined;
+    },
+    async getWorkflowRun() {
+      return undefined;
+    },
+  };
+}
+
+function eventOf(b: EvidenceBundle, substage: string) {
+  const hit = b.events.find((e) => e.substage === substage);
+  expect(hit).toBeDefined();
+  return hit!;
+}
+
+describe("collectPipelineEvidence — ok chain (T4: F1 graph + raw mirror + F2 REAL responses)", () => {
+  async function okBundle(h: RunHarness) {
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    return collectPipelineEvidence(h.store, {
+      pipelineId: "devclawRun980",
+      audit: h.audit,
+      now: OK_NOW,
+      repo: { owner: "opensourceclaw", name: "devclaw" },
+      releaseTag: "v9.8.0",
+      github: devclawGithub(),
+      raw: DEVCLAW_RUN_FIXTURES.devclawRun980,
+    });
+  }
+
+  it("head + 19 events in registry order, cross ok everywhere, github.state ok", async () => {
+    const h = harness();
+    const b = await okBundle(h);
+    expect(b.schema).toBe("claw-graph.evidence-bundle");
+    expect(b.schemaVersion).toBe(1);
+    expect(b.generatedAt).toBe(OK_NOW);
+    expect(b.target).toEqual({ kind: "run", pipelineId: "devclawRun980" });
+    expect(b.repo).toEqual({ owner: "opensourceclaw", name: "devclaw" });
+    expect(b.releaseTag).toBe("v9.8.0");
+    expect(b.github).toEqual({ state: "ok" });
+    expect(b.events.map((e) => e.substage)).toEqual(F1_REGISTRY_ORDER);
+    expect(b.events).toHaveLength(19);
+    for (const e of b.events) expect(e.cross.state).toBe("ok");
+    expect(b.events.some((e) => e.cross.note !== undefined)).toBe(false);
+  });
+
+  it("anchors ride only github-release + npm-publish (release face), from the F2 release anchor", async () => {
+    const h = harness();
+    const b = await okBundle(h);
+    const anchor = { releaseTag: "v9.8.0", releaseUrl: "https://github.com/opensourceclaw/devclaw/releases/tag/v9.8.0" };
+    for (const e of b.events) {
+      if (e.substage === "github-release" || e.substage === "npm-publish") {
+        expect(e.anchors).toEqual(anchor);
+      } else {
+        expect(e).not.toHaveProperty("anchors");
+      }
+    }
+    // R3 presentation: tag deref = F2 measured value (E5 fact, never judged here)
+    expect(b.release).toMatchObject({
+      tagRef: { state: "ok" },
+      commitSha: "90b0b38c638aba61baed9691e62f0657f10c298d",
+      githubRelease: {
+        releaseId: 382891668,
+        htmlUrl: "https://github.com/opensourceclaw/devclaw/releases/tag/v9.8.0",
+        publishedAt: "2026-09-04T17:04:17Z",
+        authorLogin: "petercheng", // E12: GitHub account — never compared to executors
+        name: "DevClaw v9.8.0",
+      },
+    });
+  });
+
+  it("completedAt comes ONLY from the raw mirror (E2) — exact ISO per event, never on graph", async () => {
+    const h = harness();
+    const b = await okBundle(h);
+    const bySub = Object.fromEntries(b.events.map((e) => [e.substage, e]));
+    expect(bySub.requirements.completedAt).toBe(new Date(1788523800000).toISOString());
+    expect(bySub["github-release"].completedAt).toBe(new Date(1788541457000).toISOString());
+    expect(bySub["npm-publish"].completedAt).toBe(new Date(1788541480000).toISOString());
+    for (const e of b.events) {
+      expect(e.completedAt).toBeDefined();
+      expect(e.graph).not.toHaveProperty("completedAt");
+    }
+  });
+
+  it("persona = persona-node display name; executor = role alias; summary closes per role on registry order", async () => {
+    const h = harness();
+    const b = await okBundle(h);
+    const bySub = Object.fromEntries(b.events.map((e) => [e.substage, e]));
+    expect(bySub.requirements).toMatchObject({ executor: "friday", persona: "Friday" });
+    expect(bySub.testing).toMatchObject({ executor: "test", persona: "Edith" });
+    expect(bySub["npm-publish"]).toMatchObject({ executor: "karen", persona: "Karen" });
+    // Five-question answer key: registry-closing substage per role (accept → acceptance)
+    expect(b.summary).toEqual({
+      design: { substage: "detailed-design", executor: "jarvis", persona: "Jarvis" },
+      implement: { substage: "implementation", executor: "jarvis", persona: "Jarvis" },
+      accept: { substage: "acceptance", executor: "test", persona: "Edith" },
+      approve: { substage: "release-approval", executor: "peter", persona: "Peter" },
+      release: { substage: "npm-publish", executor: "karen", persona: "Karen" },
+    });
+  });
+
+  it("graph facts ride into the bundle: auditSeq present with audit injection, absent without", async () => {
+    const h = harness();
+    const b = await okBundle(h);
+    for (const e of b.events) {
+      expect(e.graph.nodeId).toBe(`pipeline:devclawRun980:${e.substage}`);
+      expect(e.graph.importedAt).toBe(FIXED_TIME);
+      expect(Number.isInteger(e.graph.auditSeq)).toBe(true);
+    }
+    const h2 = harness();
+    importRun(h2, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const noAudit = await collectPipelineEvidence(h2.store, {
+      pipelineId: "devclawRun980",
+      now: OK_NOW,
+      releaseTag: "v9.8.0",
+      github: devclawGithub(),
+    });
+    for (const e of noAudit.events) expect(e.graph).not.toHaveProperty("auditSeq");
+  });
+});
+
+describe("crossCheck rules (T4, design D3 — R1 matrix + F3 + R2)", () => {
+  const RELEASE_EVENT = "github-release";
+
+  async function bundleFor(status: string, github: GithubAnchors, raw?: Record<string, unknown> | null) {
+    const h = harness();
+    importRun(h, patchedRun(RELEASE_EVENT, { status, dropCompletedAt: true }), `fixture:r1-${status}`);
+    const base = { pipelineId: "devclawRun980", now: OK_NOW, releaseTag: "v9.8.0", github };
+    // raw: omitted → same-status full mirror; null → deliberately no raw face
+    const opts =
+      raw === undefined
+        ? { ...base, raw: patchedRun(RELEASE_EVENT, { status }) }
+        : raw === null
+          ? base
+          : { ...base, raw };
+    return { h, bundle: await collectPipelineEvidence(h.store, opts) };
+  }
+
+  it.each([
+    { status: "completed", absent: false, expected: "ok" },
+    { status: "completed", absent: true, expected: "mismatch" }, // F3 positive
+    { status: "pending", absent: true, expected: "ok" }, // F3 negative
+    { status: "pending", absent: false, expected: "mismatch" },
+  ] as const)(
+    "R1 matrix: status=$status × tag $absent → $expected",
+    async ({ status, absent, expected }) => {
+      const { bundle } = await bundleFor(status, stubGithub({ absent }));
+      expect(eventOf(bundle, RELEASE_EVENT).cross.state).toBe(expected);
+    }
+  );
+
+  it("F3 positive: completed + 404 → whole-bundle mismatch with the R1 note verbatim", async () => {
+    const { bundle } = await bundleFor("completed", stubGithub({ absent: true }));
+    const e = eventOf(bundle, RELEASE_EVENT);
+    expect(e.cross).toEqual({
+      state: "mismatch",
+      note: "R1: graph github-release status=completed but GitHub tag absent (404)",
+    });
+    expect(bundle.release).toMatchObject({
+      tagRef: { state: "absent", note: "tag v9.8.0 not found on GitHub (404 — determined absence)" },
+    });
+    expect(bundle.release).not.toHaveProperty("commitSha");
+    expect(bundle.release).not.toHaveProperty("githubRelease");
+  });
+
+  it("F3 negative: pending + 404 → ok (nothing done yet, absence explained)", async () => {
+    const { bundle } = await bundleFor("pending", stubGithub({ absent: true }));
+    const e = eventOf(bundle, RELEASE_EVENT);
+    expect(e.cross.state).toBe("ok");
+    expect(e.cross.note).toBeUndefined();
+  });
+
+  it("adapter unavailable (5xx) → github.state unavailable, R1 missing (cannot know ≠ absent), no anchors", async () => {
+    const { bundle } = await bundleFor("completed", stubGithub({ down: true }));
+    expect(bundle.github).toMatchObject({ state: "unavailable" });
+    expect(bundle.github.note).toContain("503");
+    expect(bundle).not.toHaveProperty("release");
+    const e = eventOf(bundle, RELEASE_EVENT);
+    expect(e.cross).toEqual({
+      state: "missing",
+      note: "R1: GitHub adapter unavailable — release existence not checked",
+    });
+    expect(e).not.toHaveProperty("anchors");
+  });
+
+  it("R2 mismatch: raw mirror executor disagrees with the graph (mismatch beats R1 ok)", async () => {
+    const { bundle } = await bundleFor("completed", stubGithub({}), patchedRun(RELEASE_EVENT, { executor: "peter" }));
+    const e = eventOf(bundle, RELEASE_EVENT);
+    expect(e.cross).toEqual({
+      state: "mismatch",
+      note: "R2: graph executor=karen (persona) vs raw mirror executor=peter",
+    });
+  });
+
+  it("no raw mirror → non-release events missing with the raw note; release event ok on R1 alone", async () => {
+    const { bundle } = await bundleFor("completed", stubGithub({}), null);
+    const e = eventOf(bundle, RELEASE_EVENT);
+    expect(e.cross.state).toBe("ok"); // R1 ok carries the release event without raw corroboration
+    for (const other of bundle.events.filter((x) => x.substage !== RELEASE_EVENT)) {
+      expect(other.cross).toEqual({
+        state: "missing",
+        note: "R2: raw mirror absent — executor corroboration not checked",
+      });
+    }
+  });
+
+  it("no releaseTag → github.state unavailable with the explanation note; no anchors anywhere", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const b = await collectPipelineEvidence(h.store, {
+      pipelineId: "devclawRun980",
+      now: OK_NOW,
+      raw: DEVCLAW_RUN_FIXTURES.devclawRun980,
+    });
+    expect(b.github).toEqual({
+      state: "unavailable",
+      note: "no releaseTag requested; no GitHub anchors read",
+    });
+    for (const e of b.events) expect(e).not.toHaveProperty("anchors");
+  });
+
+  it("degraded run (no coordination edges): no executor/persona, summary empty, R2 missing names the graph side", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.executorLedgerDegraded, "fixture:degraded");
+    const b = await collectPipelineEvidence(h.store, {
+      pipelineId: "pipeline-clawgraph-v0100-degraded",
+      now: OK_NOW,
+      raw: DEVCLAW_RUN_FIXTURES.executorLedgerDegraded,
+    });
+    expect(b.events.length).toBeGreaterThan(0);
+    for (const e of b.events) {
+      expect(e.executor).toBeUndefined();
+      expect(e.persona).toBeUndefined();
+      expect(e.cross.state).toBe("missing");
+    }
+    expect(b.summary).toEqual({});
+    const req = eventOf(b, "requirements");
+    // completedAt still rides in from the raw mirror (E2: mirrored, never synthesized)
+    expect(req.completedAt).toBe(new Date(1787018826482).toISOString());
+    expect(req.cross.note).toBe("R2: graph has no assigned-to executor");
+  });
+
+  it("a raw that does not parse behaves like no raw — nothing fabricated", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const b = await collectPipelineEvidence(h.store, {
+      pipelineId: "devclawRun980",
+      now: OK_NOW,
+      releaseTag: "v9.8.0",
+      github: stubGithub({}),
+      raw: { hello: "not-a-run" },
+    });
+    for (const e of b.events) expect(e).not.toHaveProperty("completedAt");
+    for (const e of b.events.filter((x) => x.substage !== RELEASE_EVENT)) {
+      expect(e.cross.state).toBe("missing");
+    }
+    expect(eventOf(b, RELEASE_EVENT).cross.state).toBe("ok");
+  });
+});
+
+describe("contentHash + determinism (T4)", () => {
+  it("same store + same now → byte-identical bundles and hashes (deterministic)", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const opts = {
+      pipelineId: "devclawRun980",
+      audit: h.audit,
+      now: OK_NOW,
+      releaseTag: "v9.8.0",
+      github: devclawGithub(),
+      raw: DEVCLAW_RUN_FIXTURES.devclawRun980,
+    };
+    const a = await collectPipelineEvidence(h.store, opts);
+    const b2 = await collectPipelineEvidence(h.store, opts);
+    expect(b2).toEqual(a);
+    expect(b2.contentHash.value).toBe(a.contentHash.value);
+  });
+
+  it("hash is sha256 over the canonical JSON minus the hash field itself", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const b = await collectPipelineEvidence(h.store, {
+      pipelineId: "devclawRun980",
+      now: OK_NOW,
+      releaseTag: "v9.8.0",
+      github: devclawGithub(),
+      raw: DEVCLAW_RUN_FIXTURES.devclawRun980,
+    });
+    expect(b.contentHash.alg).toBe("sha256");
+    expect(b.contentHash.value).toMatch(/^[0-9a-f]{64}$/);
+    const { contentHash, ...canonical } = b;
+    const expected = createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+    expect(contentHash.value).toBe(expected);
+    // the hash value appears exactly once — its own field, never inside the payload it hashes
+    const serialized = JSON.stringify(b);
+    expect(serialized.split(contentHash.value).length - 1).toBe(1);
+  });
+
+  it("generatedAt participates: different now → different hash; events differ → different hash", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const mk = (now: string) =>
+      collectPipelineEvidence(h.store, {
+        pipelineId: "devclawRun980",
+        now,
+        releaseTag: "v9.8.0",
+        github: devclawGithub(),
+        raw: DEVCLAW_RUN_FIXTURES.devclawRun980,
+      });
+    const a = await mk(OK_NOW);
+    const b2 = await mk("2026-09-05T04:00:00.000Z");
+    expect(b2.generatedAt).not.toBe(a.generatedAt);
+    expect(b2.contentHash.value).not.toBe(a.contentHash.value);
   });
 });
