@@ -78,6 +78,8 @@ interface DevclawRunFixtures {
   stageHistory: Record<string, unknown>;
   /** executor-ledger: `.devclaw` mirror face per devclaw v9.8.0 (90b0b38c) output semantics (see note below). */
   executorLedger: Record<string, unknown>;
+  /** executor-ledger, v9.8.0 five-role closed loop through RELEASE (v0.11 F1 — see note below). */
+  devclawRun980: Record<string, unknown>;
   /** executor-ledger, pre-L1b shape: same face, entries carry no executor → events still parse, zero coordination. */
   executorLedgerDegraded: Record<string, unknown>;
 }
@@ -172,6 +174,62 @@ export const DEVCLAW_RUN_FIXTURES: DevclawRunFixtures = {
       },
     },
     updatedAt: 1787018826488,
+  },
+  // v0.11 F1 — devclaw v9.8.0 five-role closed-loop mirror (composite: no
+  // in-the-wild file survives — .devclaw is overwrite-per-run). Timeline uses
+  // real anchor times where available, all devclaw git log 2026-09-04 →
+  // iteration-planning 8efb57df 21:04:07 / detailed-design 14ee8059 21:15:49 /
+  // implementation 93347c60+4fbcd094+4fdf73a8 (21:22:32–21:28:12) / git-commit
+  // 90b0b38c 23:43:59 / GH workflow 33898593446 (published 01:04:17 +0800);
+  // release-approval 01:02 = plan-asserted value (Peter approval, no wild
+  // file); PLAN/design-review/code-review/BUILD/TEST gaps = monotone estimates
+  // (no commit rides them — tests write no commits). 19 events, registry
+  // definition order; e2e-scenarios included (TEST 4 — source-of-truth audit,
+  // Peter-ruled 2026-09-05).
+  devclawRun980: {
+    pipelineId: "devclawRun980",
+    currentStage: "RELEASE",
+    previousStage: "TEST",
+    stageHistory: [
+      { from: "", to: "PLAN", timestamp: 1788523800000 },
+      { from: "PLAN", to: "CODE", timestamp: 1788527047000 },
+      { from: "CODE", to: "BUILD", timestamp: 1788529800000 },
+      { from: "BUILD", to: "TEST", timestamp: 1788531600000 },
+      { from: "TEST", to: "RELEASE", timestamp: 1788536639000 },
+    ],
+    currentSubStage: "npm-publish",
+    subStages: {
+      PLAN: {
+        requirements: { status: "completed", executor: "friday", completedAt: 1788523800000 },
+        architecture: { status: "completed", executor: "friday", completedAt: 1788525000000 },
+        "iteration-planning": { status: "completed", executor: "friday", completedAt: 1788527047000 },
+      },
+      CODE: {
+        "detailed-design": { status: "completed", executor: "jarvis", completedAt: 1788527749000 },
+        "design-review": { status: "completed", executor: "friday", completedAt: 1788528000000 },
+        implementation: { status: "completed", executor: "jarvis", completedAt: 1788528492000 },
+        "code-review": { status: "completed", executor: "friday", completedAt: 1788528900000 },
+        "unit-test": { status: "completed", executor: "jarvis", completedAt: 1788529320000 },
+      },
+      BUILD: {
+        "build-compile": { status: "completed", executor: "jarvis", completedAt: 1788529800000 },
+        "integration-test": { status: "completed", executor: "jarvis", completedAt: 1788530280000 },
+        "security-scan": { status: "completed", executor: "jarvis", completedAt: 1788530760000 },
+      },
+      TEST: {
+        testing: { status: "completed", executor: "test", completedAt: 1788531600000 },
+        "e2e-scenarios": { status: "completed", executor: "test", completedAt: 1788532800000 },
+        "performance-test": { status: "completed", executor: "test", completedAt: 1788534300000 },
+        acceptance: { status: "completed", executor: "test", completedAt: 1788535200000 },
+      },
+      RELEASE: {
+        "git-commit": { status: "completed", executor: "friday", completedAt: 1788536639000 },
+        "release-approval": { status: "completed", executor: "peter", completedAt: 1788541320000 },
+        "github-release": { status: "completed", executor: "karen", completedAt: 1788541457000 },
+        "npm-publish": { status: "completed", executor: "karen", completedAt: 1788541480000 },
+      },
+    },
+    updatedAt: 1788541480000,
   },
   // Same mirror face without any executor field (half-L1b / legacy entries):
   // events still build, every entry warns, and no coordination can follow.
