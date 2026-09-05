@@ -20,6 +20,8 @@ import {
   parseDevclawRun,
   runImportPermissionRules,
 } from "../src/run_import";
+import { DEVCLAW_ROLE_MAP_SNAPSHOT } from "../src/role_map/devclaw-snapshot";
+import { ROLE_MAP_PRINCIPAL, generateRoleMapWrites, roleMapPermissionRules } from "../src/role_map/role-map";
 
 const FIXED_TIME = "2026-09-04T12:00:00.000Z";
 
@@ -263,5 +265,212 @@ describe("narrative demo shape (T4, D5 fixed form)", () => {
       "node pipeline:e2e-full:git-commit (task) created by role:run-import-adapter [import] at " +
         "2026-09-04T12:00:00.000Z (source: fixture:substageChain)"
     );
+  });
+});
+
+// ── v0.10: executor-ledger coordination render (D3) ─────────────────────
+
+describe("executor-ledger coordination render (D3)", () => {
+  const ledger = DEVCLAW_RUN_FIXTURES.executorLedger;
+
+  it("single import (default): persona nodes self-produced, one assigned-to edge per executor event", () => {
+    const h = harness();
+    importRaw(h, ledger, "fixture:executorLedger");
+    const nodes = Array.from(h.store.nodes());
+    expect(nodes).toHaveLength(11); // run root + 8 events + persona:friday/jarvis
+    const jarvis = nodes.find((n) => n.id === "persona:jarvis");
+    expect(jarvis).toBeDefined();
+    expect(jarvis?.type).toBe("agent");
+    expect(jarvis?.attrs).toEqual({ name: "Jarvis" }); // no role: no canonical source (D3)
+    expect(nodes.find((n) => n.id === "persona:friday")?.attrs).toEqual({ name: "Friday" });
+    const edges = Array.from(h.store.edges());
+    expect(edges).toHaveLength(8);
+    expect(edges.every((e) => e.predicate === "assigned-to")).toBe(true);
+    expect(
+      edges.some((e) => e.from === "pipeline:pipeline-clawgraph-v0100:detailed-design" && e.to === "persona:jarvis")
+    ).toBe(true);
+    expect(
+      edges.some((e) => e.from === "pipeline:pipeline-clawgraph-v0100:requirements" && e.to === "persona:friday")
+    ).toBe(true);
+    expect(
+      edges.some((e) => e.from === "pipeline:pipeline-clawgraph-v0100:unit-test" && e.to === "persona:jarvis")
+    ).toBe(true);
+  });
+
+  it("test executor resolves to persona:edith (role-map namespace bridge, E5)", () => {
+    const raw = {
+      pipelineId: "p-test-exec",
+      currentSubStage: "testing",
+      subStages: { TEST: { testing: { status: "completed", executor: "test", completedAt: 5 } } },
+    };
+    const h = harness();
+    importRaw(h, raw, "inline:test-exec");
+    const ids = Array.from(h.store.nodes()).map((n) => n.id);
+    expect(ids).toContain("persona:edith");
+    expect(ids).not.toContain("persona:test");
+    const edith = h.store.getNode("persona:edith");
+    expect(edith?.attrs).toEqual({ name: "Edith" });
+    expect(
+      Array.from(h.store.edges()).some((e) => e.from === "pipeline:p-test-exec:testing" && e.to === "persona:edith")
+    ).toBe(true);
+  });
+
+  it("personaNodes:false → edges only, no persona nodes (combined-graph opt-out)", () => {
+    const parsed = parseDevclawRun(ledger);
+    const { nodes, edges } = generateRunWrites(parsed, {
+      time: FIXED_TIME,
+      source: "x",
+      personaNodes: false,
+    });
+    expect(nodes).toHaveLength(9); // run root + 8 events, no personas
+    expect(nodes.some((n) => n.id.startsWith("persona:"))).toBe(false);
+    expect(edges).toHaveLength(8);
+    expect(edges.every((e) => e.predicate === "assigned-to")).toBe(true);
+  });
+
+  it("unknown executor → parse warns, render emits neither persona nor edge (fail-closed)", () => {
+    const raw = {
+      pipelineId: "p-bad",
+      subStages: { PLAN: { requirements: { status: "completed", executor: "bob", completedAt: 5 } } },
+    };
+    const parsed = parseDevclawRun(raw);
+    expect(parsed.warnings).toEqual(["unsupported executor bob; coordination edge omitted"]);
+    const { nodes, edges } = generateRunWrites(parsed, { time: FIXED_TIME, source: "x" });
+    expect(nodes).toHaveLength(2); // run root + event, no persona
+    expect(edges).toHaveLength(0);
+  });
+
+  it("degraded fixture (no executors) → events import, zero assigned-to edges", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.executorLedgerDegraded, "fixture:executorLedgerDegraded");
+    expect(Array.from(h.store.nodes())).toHaveLength(9); // run root + 8 events
+    expect(Array.from(h.store.edges())).toHaveLength(0);
+  });
+
+  it("re-import of the same ledger is rejected (conflict, not upsert)", () => {
+    const h = harness();
+    importRaw(h, ledger, "fixture:executorLedger");
+    expect(() => importRaw(h, ledger, "fixture:executorLedger")).toThrow(/conflict|exists|Duplicate/);
+    expect(Array.from(h.store.nodes())).toHaveLength(11);
+    expect(Array.from(h.store.edges())).toHaveLength(8);
+  });
+
+  it("deterministic: same raw re-parsed + re-generated deep-equals (injected time)", () => {
+    const a = generateRunWrites(parseDevclawRun(ledger), { time: FIXED_TIME, source: "x" });
+    const b = generateRunWrites(parseDevclawRun(ledger), { time: FIXED_TIME, source: "x" });
+    expect(a).toEqual(b);
+    const c = generateRunWrites(parseDevclawRun(ledger), {
+      time: FIXED_TIME,
+      source: "x",
+      personaNodes: false,
+    });
+    expect(c).toEqual(generateRunWrites(parseDevclawRun(ledger), { time: FIXED_TIME, source: "x", personaNodes: false }));
+  });
+
+  it("audit: one tx records every node + edge write under RUN_IMPORT_PRINCIPAL", () => {
+    const h = harness();
+    importRaw(h, ledger, "fixture:executorLedger");
+    const entries = h.audit.readAudit({});
+    expect(entries).toHaveLength(19); // 11 add-node + 8 add-edge
+    expect(entries.every((e) => e.principal === RUN_IMPORT_PRINCIPAL)).toBe(true);
+    expect(entries.filter((e) => e.action === "add-edge")).toHaveLength(8);
+  });
+});
+
+describe("combined repo: role-map + run-import (D3 two orders)", () => {
+  interface Combined {
+    store: GraphStore;
+    audit: AuditStore;
+    roleGate: GovernedWriteGate;
+    runGate: GovernedWriteGate;
+  }
+
+  function combinedHarness(): Combined {
+    const audit = new InMemoryAuditStore();
+    const store = new InMemoryGraphStore();
+    const roleGate = new GovernedWriteGate(
+      store,
+      new DefaultPermissionChecker(roleMapPermissionRules()),
+      DEFAULT_INVARIANTS,
+      audit
+    );
+    const runGate = new GovernedWriteGate(
+      store,
+      new DefaultPermissionChecker(runImportPermissionRules()),
+      DEFAULT_INVARIANTS,
+      audit
+    );
+    return { store, audit, roleGate, runGate };
+  }
+
+  function roleMapImport(c: Combined): void {
+    const { nodes, edges } = generateRoleMapWrites(DEVCLAW_ROLE_MAP_SNAPSHOT, { time: FIXED_TIME });
+    const guard = c.roleGate.guarded({ principal: ROLE_MAP_PRINCIPAL });
+    for (const n of nodes) guard.addNode(n);
+    for (const e of edges) guard.addEdge(e);
+    guard.commit();
+  }
+
+  function runLedgerImport(c: Combined, opts?: { personaNodes?: boolean }): void {
+    const { nodes, edges } = generateRunWrites(parseDevclawRun(DEVCLAW_RUN_FIXTURES.executorLedger), {
+      time: FIXED_TIME,
+      source: "fixture:executorLedger",
+      ...opts,
+    });
+    const guard = c.runGate.guarded({ principal: RUN_IMPORT_PRINCIPAL });
+    for (const n of nodes) guard.addNode(n);
+    for (const e of edges) guard.addEdge(e);
+    guard.commit();
+  }
+
+  it("role-map first → run-import personaNodes:false: coordination hops reach the role-map chain", () => {
+    const c = combinedHarness();
+    roleMapImport(c);
+    runLedgerImport(c, { personaNodes: false });
+    // center = the event node (D4 execution note: the ledger face has no
+    // depends-on edges, so the run root is isolated; coordination centers sit
+    // on event nodes — hops 1 reaches the persona, hops 2 the role-map chain)
+    const res = querySubgraphs(c.store, {
+      centers: ["pipeline:pipeline-clawgraph-v0100:detailed-design"],
+      view: "coordination",
+      hops: 2,
+    });
+    const ts = res.subgraphs[0].triples;
+    expect(
+      ts.some(
+        (t) =>
+          t.subject === "pipeline:pipeline-clawgraph-v0100:detailed-design" &&
+          t.predicate === "assigned-to" &&
+          t.object === "persona:jarvis"
+      )
+    ).toBe(true);
+    // role-map delegation chain visible in the same hop radius
+    expect(
+      ts.some((t) => t.subject === "persona:jarvis" && t.predicate === "has-capability" && t.object === "role:Coder")
+    ).toBe(true);
+    // role-map owns every persona (all 5 in the snapshot): canonical attrs, no
+    // run-import duplicates — personaNodes:false produced edges only
+    expect(c.store.getNode("persona:jarvis")?.attrs).toEqual({ name: "Jarvis", role: "Coder" });
+    expect(c.store.getNode("persona:edith")?.attrs).toEqual({ name: "Edith", role: "Tester" });
+    // and no assigned-to edge for a persona this run never touched
+    expect(
+      ts.some((t) => t.subject.startsWith("pipeline:pipeline-clawgraph-v0100:") && t.object === "persona:edith")
+    ).toBe(false);
+  });
+
+  it("run-import first (self-produced personas) → role-map second conflicts, whole tx rejected", () => {
+    const c = combinedHarness();
+    runLedgerImport(c);
+    expect(() => roleMapImport(c)).toThrow(/conflict|exists|Duplicate/);
+    // role-map's tx rolled back — run-import graph intact, no role-map nodes
+    expect(c.store.getNode("persona:friday")).toBeDefined(); // run-import's own (attrs {name})
+    expect(c.store.getNode("role:Coder")).toBeUndefined(); // role-map never landed
+  });
+
+  it("same-store re-import via the run gate conflicts (per-gate isolation)", () => {
+    const c = combinedHarness();
+    roleMapImport(c);
+    runLedgerImport(c, { personaNodes: false });
+    expect(() => runLedgerImport(c, { personaNodes: false })).toThrow(/conflict|exists|Duplicate/);
   });
 });
