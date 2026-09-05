@@ -244,11 +244,12 @@ full.audit;                                    // seq-ascending entries: adds + 
   provenance. **Default off** — output rows stay byte-identical with the pre-v0.8 shape;
   text rendering is untouched.
 
-### Devclaw run-record import (v0.9)
+### Devclaw run-record import (v0.9 → v0.10)
 
 Real devclaw run records (schema-drifted across historical samples) import into the graph as
 **task progressions scoped to one pipeline run** — raw run JSON → tolerant parse → canonical
-task-view writes → governed commit. Three schema faces are supported:
+task-view writes → governed commit. Four schema faces are supported (the first three
+below; the v0.10 executor-ledger face is described in the executor-attribution bullet):
 
 | Raw face | Detected by | Imported as |
 |---|---|---|
@@ -284,10 +285,36 @@ g.commit();                                      // single transaction; every wr
   `additionalProperties:false`) and are dropped tolerantly; stage-snapshot imports nodes only.
   Prove: `querySubgraphs view:task` from the run root sees the whole chain; `traceEvidence`
   on any event answers who imported it and from where.
-- **L1b (upcoming)**: devclaw records can't yet carry executor/codeAgent attribution,
-  commit artifacts, authorization, or stage-snapshot history — the evidence-driven gap list
-  lives in `docs/design/claw-graph-v0.9-run-field-gap-report.md` and feeds the next devclaw
-  record-enhancement iteration (L1b), not this adapter.
+- **Executor attribution (v0.10)**: the `.devclaw` mirror's `subStages` ledger (devclaw v9.8.0
+  `SubStageOrchestrator` output — `{stage: {substage: {status, executor?, completedAt?}}}`) is
+  a fifth raw face. `executor` rides the canonical event as `RunEvent.executor` and renders as
+  one `assigned-to` coordination edge per executor-carrying event, pointing at the persona
+  agent node (`persona:<id>`). Personas are resolved through the merged
+  `{id → persona + display}` table — `test` maps to `persona:edith`, bridging the devclaw
+  executor namespace to the role-map persona namespace. Persona nodes are self-produced by a
+  single import (`opts.personaNodes`, default true, attrs `{name}` only — no role: no canonical
+  role source lives in a run record); combined repos import role-map first and run-import with
+  `personaNodes: false` (edges only) so role-map stays the persona authority — duplicate node
+  adds are conflicts, never upserts. An executor outside the table is warned at parse
+  (`unsupported executor <v>; coordination edge omitted`) and renders fail-closed: no node,
+  no edge.
+- **Honest boundary (v0.10)**: `executor` is the **authorized** performer — the permission
+  matrix's allowed executor per substage, not a runtime measurement of who actually ran the
+  step. devclaw's permissions hard-block non-authorized runs, so the record's executor is the
+  rule, not the observed fact; degraded ledger entries without an executor still import as
+  events (with a warning) and simply carry no coordination edge.
+- **Coordination prove (v0.10)**: with role-map imported first in the same store,
+  `querySubgraphs view:"coordination" hops:2` centered on a ledger **event** node (the
+  executor-ledger face has no `depends-on` edges, so the run root is isolated — centers sit on
+  events) returns the task→persona `assigned-to` edge and the persona→role delegation edge
+  (`persona:jarvis has-capability role:Coder`) in one view; `traceEvidence` on the event or
+  its assigned-to edge answers who imported it, from where.
+- **L1b (outstanding, unchanged)**: commit artifacts and authorization provenance still aren't
+  carried by devclaw run records; the evidence-driven gap list lives in
+  `docs/design/claw-graph-v0.9-run-field-gap-report.md` and feeds the next devclaw
+  record-enhancement iteration, not this adapter. Full-drive `processesDir` imports keep the
+  v0.9 substage-chain behavior — the executor-consuming face is the `.devclaw` mirror file
+  (the v9.8.0 conditional-mirror output of the main chain).
 - **Fixture refresh**: `DEVCLAW_RUN_FIXTURES` embeds raw JSON mirrors of real run records
   (`.devclaw` is overwritten per run — mirrors must be embedded copies). When a source file
   drifts → re-copy the mirror + bump the "mirrored at" note in `src/run_import.ts`.
