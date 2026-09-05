@@ -7,9 +7,10 @@
 // (DEVCLAW_RUN_FIXTURES) mirror real samples as embedded raw JSON — the
 // .devclaw file is an overwrite-per-run snapshot, so mirrors must be copies.
 //
-// Detector set (D1): substage-chain (subStageHistory) / stage-snapshot
-// (stages object of {status,...}) / stage-history (stageHistory) / unknown
-// (pipelineId present but no recognized face — tolerated, no graph possible).
+// Detector set (D1): substage-chain (subStageHistory) / executor-ledger
+// (subStages — v9.8.0 mirror face; v0.10) / stage-snapshot (stages object of
+// {status,...}) / stage-history (stageHistory) / unknown (pipelineId present
+// but no recognized face — tolerated, no graph possible).
 // Missing pipelineId → ok:false, skip the record. Unknown keys are silently
 // ignored; explicit degradations go to warnings. Timeline order = the from
 // sequence, never time-sorted.
@@ -29,7 +30,12 @@
 import type { Edge, Node, Provenance } from "./model";
 import type { PermissionRule } from "./gate";
 
-export type RunShape = "stage-snapshot" | "stage-history" | "substage-chain" | "unknown";
+export type RunShape =
+  | "stage-snapshot"
+  | "stage-history"
+  | "substage-chain"
+  | "executor-ledger"
+  | "unknown";
 
 /** One canonical event — the render layer's only input. */
 export interface RunEvent {
@@ -41,6 +47,8 @@ export interface RunEvent {
   at?: string;
   /** Out-chain: names entered after this one (≤1; stage-snapshot never has one). */
   precedes?: string[];
+  /** executor-ledger only: responsible executor — devclaw registry role alias (friday/jarvis/test/karen/peter). */
+  executor?: string;
 }
 
 export interface RunParseResult {
@@ -68,6 +76,10 @@ interface DevclawRunFixtures {
   substageChain: Record<string, unknown>;
   /** stage-history: `~/.openclaw/processes/pipeline-20260810-rc20.json` — stages array + stageHistory (from:"" start). */
   stageHistory: Record<string, unknown>;
+  /** executor-ledger: `.devclaw` mirror face per devclaw v9.8.0 (90b0b38c) output semantics (see note below). */
+  executorLedger: Record<string, unknown>;
+  /** executor-ledger, pre-L1b shape: same face, entries carry no executor → events still parse, zero coordination. */
+  executorLedgerDegraded: Record<string, unknown>;
 }
 
 /** Mirrored 2026-09-04 from the sources noted above (see also docs/design/claw-graph-v0.9-detailed-design.md E1/E3/E4). */
@@ -129,6 +141,81 @@ export const DEVCLAW_RUN_FIXTURES: DevclawRunFixtures = {
     createdAt: 1786318800000,
     updatedAt: 1786323240000,
   },
+  // v9.8.0 mirror face (E2/E3): no in-the-wild v9.8.0 file exists — devclaw's
+  // own .devclaw is a v9.7.0 artifact. Authoritative source = v9.8.0 output
+  // semantics (StatePersistence.syncToProject conditional mirror + markSubStage
+  // whole-stage seeding, asserted by devclaw L1b tests). Mirrored 2026-09-05.
+  // SubStages carry {status, executor?, completedAt?}; executor = registry
+  // static role alias; bucket/stage-entry order = definition order (serialized
+  // object order, same rule-order philosophy as v0.9 stage-snapshot).
+  executorLedger: {
+    pipelineId: "pipeline-clawgraph-v0100",
+    currentStage: "CODE",
+    previousStage: "PLAN",
+    stageHistory: [
+      { from: "", to: "PLAN", timestamp: 1787018826481 },
+      { from: "PLAN", to: "CODE", timestamp: 1787018826486 },
+    ],
+    currentSubStage: "design-review",
+    subStages: {
+      PLAN: {
+        requirements: { status: "completed", executor: "friday", completedAt: 1787018826482 },
+        architecture: { status: "completed", executor: "friday", completedAt: 1787018826484 },
+        "iteration-planning": { status: "completed", executor: "friday", completedAt: 1787018826485 },
+      },
+      CODE: {
+        "detailed-design": { status: "completed", executor: "jarvis", completedAt: 1787018826487 },
+        "design-review": { status: "pending", executor: "friday" },
+        implementation: { status: "pending", executor: "jarvis" },
+        "code-review": { status: "pending", executor: "friday" },
+        "unit-test": { status: "pending", executor: "jarvis" },
+      },
+    },
+    updatedAt: 1787018826488,
+  },
+  // Same mirror face without any executor field (half-L1b / legacy entries):
+  // events still build, every entry warns, and no coordination can follow.
+  executorLedgerDegraded: {
+    pipelineId: "pipeline-clawgraph-v0100-degraded",
+    currentStage: "CODE",
+    previousStage: "PLAN",
+    stageHistory: [
+      { from: "", to: "PLAN", timestamp: 1787018826481 },
+      { from: "PLAN", to: "CODE", timestamp: 1787018826486 },
+    ],
+    currentSubStage: "design-review",
+    subStages: {
+      PLAN: {
+        requirements: { status: "completed", completedAt: 1787018826482 },
+        architecture: { status: "completed", completedAt: 1787018826484 },
+        "iteration-planning": { status: "completed", completedAt: 1787018826485 },
+      },
+      CODE: {
+        "detailed-design": { status: "completed", completedAt: 1787018826487 },
+        "design-review": { status: "pending" },
+        implementation: { status: "pending" },
+        "code-review": { status: "pending" },
+        "unit-test": { status: "pending" },
+      },
+    },
+    updatedAt: 1787018826488,
+  },
+};
+
+// ── Executor → persona bridge (D3, single table — review minor #1) ───────
+// Mirrors devclaw permissions/role.ts PERSONA_TO_ROLE semantics; the executor
+// domain (process Role, types.ts L79) has "test" where role-map personas have
+// "edith" — legacyToCanonical declares test ≡ edith ≡ Tester, so the executor
+// endpoint resolves to the role-map persona the combined graph already knows.
+// Display = persona proper name (role-map persona attrs {name}). Unknown
+// executors get no persona: fail-closed warning in the render layer.
+
+const EXECUTOR_PERSONAS: Record<string, { persona: string; display: string }> = {
+  friday: { persona: "friday", display: "Friday" },
+  jarvis: { persona: "jarvis", display: "Jarvis" },
+  test: { persona: "edith", display: "Edith" },
+  karen: { persona: "karen", display: "Karen" },
+  peter: { persona: "peter", display: "Peter" },
 };
 
 // ── Tolerant parse (D1) ─────────────────────────────────────────────────
@@ -145,6 +232,19 @@ function shapeOf(raw: Record<string, unknown>): RunShape {
     const wellFormed = ssh.some((e) => isRecord(e) && typeof e.from === "string" && typeof e.to === "string");
     if (ssh.length > 0 && wellFormed) return "substage-chain";
     if (ssh.length === 0 && typeof raw.currentSubStage === "string") return "substage-chain";
+  }
+  // executor-ledger sits after substage-chain (E2: the processesDir full file
+  // carries BOTH keys → substage-chain keeps v0.9 behavior byte-identical);
+  // before stage-snapshot/stage-history (the .devclaw mirror may keep legacy
+  // stages/stageHistory keys alongside the new subStages → ledger wins).
+  if (isRecord(raw.subStages)) {
+    const buckets = Object.values(raw.subStages);
+    const ledgerish = buckets.some(
+      (bucket) =>
+        isRecord(bucket) &&
+        Object.values(bucket).some((entry) => isRecord(entry) && typeof entry.status === "string")
+    );
+    if (ledgerish) return "executor-ledger";
   }
   if (isRecord(raw.stages)) return "stage-snapshot";
   if (Array.isArray(raw.stageHistory) && raw.stageHistory.some((e) => isRecord(e) && typeof e.from === "string")) {
@@ -264,6 +364,45 @@ export function parseDevclawRun(raw: unknown): RunParseResult {
     for (const [name, value] of Object.entries(stages)) {
       const status = isRecord(value) && typeof value.status === "string" ? value.status : undefined;
       eventOf(name, status);
+    }
+  }
+
+  if (shape === "executor-ledger") {
+    // One event per substage entry; order = stage-bucket key order, then
+    // entry key order — serialized definition order (D2 rule-order, same
+    // philosophy as stage-snapshot). No precedes: a subStages ledger is a
+    // status snapshot, not a transition history.
+    const subStages = raw.subStages as Record<string, unknown>;
+    for (const [bucket, entries] of Object.entries(subStages)) {
+      if (!isRecord(entries)) {
+        warnings.push(`dropped executor-ledger stage ${bucket} (not an object)`);
+        continue;
+      }
+      for (const [name, value] of Object.entries(entries)) {
+        if (!isRecord(value)) {
+          warnings.push(`dropped executor-ledger entry ${bucket}/${name} (not an object)`);
+          continue;
+        }
+        const status = typeof value.status === "string" ? value.status : undefined;
+        let executor: string | undefined;
+        if (value.executor !== undefined) {
+          if (typeof value.executor === "string") executor = value.executor;
+          else warnings.push(`executor missing for ${name} (non-string value)`);
+        } else {
+          warnings.push(`executor missing for ${name}`);
+        }
+        let at: string | undefined;
+        if (value.completedAt !== undefined) {
+          at = epochToIso(value.completedAt);
+          if (at === undefined) warnings.push(`executor-ledger ${name} completedAt conversion failed; at omitted`);
+        }
+        const event: RunEvent = { name, ...(status !== undefined ? { status } : {}) };
+        if (executor !== undefined) event.executor = executor;
+        if (at !== undefined) event.at = at;
+        // substage ids are globally unique across stages (devclaw registry);
+        // duplicate event names would surface as a write conflict downstream.
+        events.push(event);
+      }
     }
   }
 
