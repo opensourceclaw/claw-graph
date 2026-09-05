@@ -2,6 +2,26 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.10.0] — 2026-09-05
+
+### Added
+
+v0.10 是 executor 消费版(L1 链收官):devclaw v9.8.0 `.devclaw` mirror 的 `subStages` executor 账本落图——task↔persona `assigned-to` coordination 边,与 role-map 组合后一步可见完整委托链。纯 additive——v0.9 run-import 四面逐字节输出回归锁保留,store/gate/查询语义零改,core 零新依赖,零新 export 子路径。
+
+- **parse 层扩展**(detector 第 5 型,插 subStageHistory 后、stages 前)
+  - `subStages` 对象(每 stage 桶 × 每 substage `{status, executor?, completedAt?}`)→ **executor-ledger** 面;两键并存文件仍归 substage-chain(v0.9 兼容回归锁),mirror 面(stageHistory+subStages)→ executor-ledger
+  - 桶条目标签 → 一事件,事件序 = 定义序(桶序 + 条目序);`RunEvent` 增 `executor?: string`;completedAt→ISO-8601 `at`;缺 executor → 事件仍建 + warning;非字符串 executor / 坏 completedAt 宽容降级;非对象桶/条目 dropped + warning
+  - fixtures F1 `executorLedger`(mirror 完整形态 + 全部 executor)/ F2 `executorLedgerDegraded`(同面缺 executor),头注源 = devclaw v9.8.0 输出语义 + mirror 日期
+- **渲染扩展**
+  - executor/展示名合并单表 `{id → {persona, display}}`(review minor #1,零两表漂移):friday/jarvis/**test→edith**/karen/peter——test 端点桥接 devclaw executor 命名空间到 role-map persona 命名空间
+  - executor-ledger 面零链边(快照不产史链);每 executor 事件 → 一条 `assigned-to` 边(task→persona);persona agent 节点自建,attrs 仅 `{name}`(run 记录无权威 role——canonical role 归 role-map 组合)
+  - `opts.personaNodes?: boolean`(默认 true);false = 只产边——组合仓 role-map 先导 + run-import opt-out(重复 add = conflict 非 upsert,后产者让位);未知 executor → parse warning + render fail-closed
+- **prove(全复用 E9 只读面)**
+  - coordination hops2 叙述锁:role-map 先导同仓组合,center 取**事件节点**(执行注记:executor-ledger 面无 depends-on,run 根孤立;中心坐事件)→ 同视图 `assigned-to` + `has-capability` role 委托链;`traceEvidence` 事件/边同答 import 来源与 principal;audit 单 tx 记录全部写
+- README run-record 段 v0.10 增量,含「executor = 授权执行者(权限矩阵规则)非运行时实测」诚实边界(review minor #3);L1b 缺口清单更新(commit artifacts / authorization provenance 仍未补,devclaw 侧归口不变)
+
+版本 0.10.0 四处(package.json / openclaw.plugin.json / 两插件入口头);release notes compare v0.9.0...v0.10.0。
+
 ## [0.9.0] — 2026-09-04
 
 ### Added

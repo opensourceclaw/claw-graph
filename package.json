@@ -1,6 +1,6 @@
 {
   "name": "@opensourceclaw/claw-graph",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Umbrella system-graph storage layer for System Intelligence (TypeScript): task-organization, agent-coordination, and state/lineage graph with typed edges, subgraph serialization, provenance, governed evolution, sqlite persistence, and audit trail",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
