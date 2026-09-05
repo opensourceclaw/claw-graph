@@ -386,8 +386,15 @@ export function parseDevclawRun(raw: unknown): RunParseResult {
         const status = typeof value.status === "string" ? value.status : undefined;
         let executor: string | undefined;
         if (value.executor !== undefined) {
-          if (typeof value.executor === "string") executor = value.executor;
-          else warnings.push(`executor missing for ${name} (non-string value)`);
+          if (typeof value.executor === "string") {
+            executor = value.executor;
+            // Unknown executor → fail-closed: the render layer has no persona
+            // to point at (parse owns the only warning channel — generateRunWrites
+            // stays a pure {nodes, edges} producer, v0.9 signature untouched).
+            if (!EXECUTOR_PERSONAS[executor]) {
+              warnings.push(`unsupported executor ${executor}; coordination edge omitted`);
+            }
+          } else warnings.push(`executor missing for ${name} (non-string value)`);
         } else {
           warnings.push(`executor missing for ${name}`);
         }
@@ -429,13 +436,23 @@ const eventId = (pipelineId: string, name: string): string => `pipeline:${pipeli
  * - chain faces: progression edges `to depends-on from`, plus the chain head
  *   `depends-on` the run root; single-event chain heads also attach to the root
  * - stage-snapshot: nodes only — zero edges (no history to order on, D2 honesty)
- * Deterministic: nodes in event order (run root first), edges in event order.
+ * - executor-ledger: zero chain edges (snapshot, D2); one `assigned-to`
+ *   coordination edge per event with an executor → persona agent node
+ *   (`persona:<persona>`, attrs {name} only — no role: the executor face has no
+ *   canonical role source, role-map owns that in combined imports, D3). Persona
+ *   nodes are self-produced by default so a single run-import stands alone;
+ *   `opts.personaNodes: false` emits edges only — for combined repos where
+ *   role-map already owns `persona:<id>` (duplicate adds are conflicts, never
+ *   upserts, so a second producer must opt out). Unknown executors were
+ *   warned at parse time and produce neither node nor edge here.
+ * Deterministic: nodes in event order (run root first, personas in first-use
+ * order), edges in event order.
  * `opts.time` is injectable for deterministic replay/tests; defaults to now.
  * `opts.source` names the input (fixture/file); defaults to `devclaw-run:<id>`.
  */
 export function generateRunWrites(
   parsed: RunParseResult,
-  opts?: { time?: string; source?: string }
+  opts?: { time?: string; source?: string; personaNodes?: boolean }
 ): { nodes: Node[]; edges: Edge[] } {
   // ok:false (missing pipelineId) or unknown face → nothing graphable, honest empty
   if (!parsed.ok || parsed.shape === "unknown") return { nodes: [], edges: [] };
@@ -483,6 +500,34 @@ export function generateRunWrites(
           provenance,
         });
       }
+    }
+  }
+
+  if (parsed.shape === "executor-ledger") {
+    // coordination edges ride every event that carries an executor; persona
+    // nodes are self-produced on first use (default) or left to role-map
+    // (`personaNodes: false`). Deterministic: first-use event order.
+    const withPersonas = opts?.personaNodes !== false;
+    const personaId = (executor: string): string => `persona:${EXECUTOR_PERSONAS[executor].persona}`;
+    const used: { id: string; name: string }[] = [];
+    const seen = new Set<string>();
+    for (const e of parsed.events) {
+      if (e.executor === undefined || !EXECUTOR_PERSONAS[e.executor]) continue;
+      const id = personaId(e.executor);
+      edges.push({
+        from: eventId(parsed.pipelineId, e.name),
+        to: id,
+        predicate: "assigned-to",
+        status: "active",
+        provenance,
+      });
+      if (withPersonas && !seen.has(id)) {
+        seen.add(id);
+        used.push({ id, name: EXECUTOR_PERSONAS[e.executor].display });
+      }
+    }
+    for (const p of used) {
+      nodes.push({ id: p.id, type: "agent", attrs: { name: p.name }, provenance });
     }
   }
   return { nodes, edges };
