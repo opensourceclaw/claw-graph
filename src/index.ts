@@ -114,3 +114,30 @@ export type { EntityEvidence, EvidenceRenderInput, EvidenceTarget, TraceOptions 
 // ── v0.9: devclaw run-record import adapter (tolerant parse → governed task graph) ─
 export { DEVCLAW_RUN_FIXTURES, RUN_IMPORT_PRINCIPAL, generateRunWrites, parseDevclawRun, runImportPermissionRules } from "./run_import";
 export type { RunEvent, RunParseResult, RunShape } from "./run_import";
+
+// ── v0.11: audit evidence package (bundle assembly + crossCheck + render) ─
+export { collectPipelineEvidence } from "./evidence_bundle";
+export type {
+  CollectEvidenceOptions,
+  CrossState,
+  EventEvidence,
+  EvidenceBundle,
+  EvidenceRole,
+  EvidenceSummary,
+  EvidenceSummaryRow,
+  GatherEvidenceOptions,
+  GraphEventEvidence,
+  ReleaseEvidence,
+  RunGraphEvidence,
+} from "./evidence_bundle";
+export { serializeEvidenceJson, serializeEvidenceMarkdown } from "./evidence_render";
+
+// ── v0.11: GitHub anchor adapter (injected seam + REST http impl) ──────────
+export { GithubUnavailableError, githubHttpAnchors } from "./github_anchors";
+export type {
+  GithubAnchors,
+  GithubHttpConfig,
+  GithubReleaseAnchor,
+  GithubTagAnchor,
+  GithubWorkflowRunAnchor,
+} from "./github_anchors";

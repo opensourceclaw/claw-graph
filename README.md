@@ -19,6 +19,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
+- ✅ **0.11.0 — audit evidence package** (2026-09-05). `collectPipelineEvidence` (graph aggregation + GitHub anchors + raw-mirror corroboration → self-hashing evidence bundle), rule-driven crossCheck (R1 release existence / R2 executor corroboration / R3 present-never-judge), two-layer markdown + canonical JSON renderers. Library-only: plugin surfaces and the model untouched. Purely additive.
 - ✅ **0.8.0 — evidence trace** (2026-09-04). `traceEvidence` (single-entity provenance + audit history), gated `includeProvenance` carry on subgraph/lineage reads (default off — output shape untouched), and `graph_trace` joins both agent surfaces (7 tools each). Purely additive.
 - ✅ **0.7.0 — governance bridging** (2026-09-04). Role-map **export adapter** (`generateRoleMapWrites` + `DEVCLAW_ROLE_MAP_SNAPSHOT` — devclaw personas/roles/stages import as governed C2 anchor nodes under `ROLE_MAP_PRINCIPAL`, re-import rejected not upserted) and claw-gov **matrix adapter** (`govPermissionChecker` — structural, duck-typed `GovMatrixLike`, zero claw-* imports, grep-guarded). Pure library addition: both surfaces (6 tools each) and the model untouched.
 - ✅ **0.6.0 — agent tooling** (2026-09-04). `graph_query_multi` (multi-center subgraph sets) and `graph_community` (connected-component clusters) join **both agent surfaces** — openclaw plugin 6 tools + pi `graphTools` 6, both appended read-only (five pure reads + one governed write); manifest `contracts.tools` 6. Purely additive; evolution propositions stay library-only.
@@ -318,6 +319,45 @@ g.commit();                                      // single transaction; every wr
 - **Fixture refresh**: `DEVCLAW_RUN_FIXTURES` embeds raw JSON mirrors of real run records
   (`.devclaw` is overwritten per run — mirrors must be embedded copies). When a source file
   drifts → re-copy the mirror + bump the "mirrored at" note in `src/run_import.ts`.
+
+### Audit evidence package (v0.11)
+
+One call turns an imported run into a self-describing, cross-checked evidence bundle:
+
+```ts
+import { collectPipelineEvidence, serializeEvidenceMarkdown } from "@opensourceclaw/claw-graph";
+import { githubHttpAnchors } from "@opensourceclaw/claw-graph"; // REST adapter (node 18+ fetch)
+
+const bundle = await collectPipelineEvidence(store, {
+  pipelineId: "devclawRun980",
+  audit,                            // gate's AuditStore → graph.auditSeq
+  repo: { owner: "opensourceclaw", name: "devclaw" },
+  releaseTag: "v9.8.0",             // triggers the GitHub reads
+  github: githubHttpAnchors({ owner: "opensourceclaw", repo: "devclaw", token: process.env.GITHUB_TOKEN }),
+  raw: devclawRunMirrorJson,        // optional corroboration face
+  now: "2026-09-05T03:00:00.000Z",  // deterministic output
+});
+const { text, truncated } = serializeEvidenceMarkdown(bundle, { maxTokens: 2000 });
+```
+
+- **What the bundle answers**: the five evidence roles (design / implement / accept / approve /
+  release), each with its registry-closing substage, executor + persona, raw-mirror
+  `completedAt` (never synthesized from the graph — E2/E3 honesty), and graph/audit anchors.
+  Stage buckets and event order come from a **static registry snapshot** of devclaw v9.8.0
+  (27 substages, machine-parsed at tag `90b0b38c`; TEST carries 4 incl. `e2e-scenarios`).
+- **crossCheck**: R1 owns the `github-release` event (tag exists on GitHub? completed×404 =
+  `mismatch`, pending×404 = ok, adapter unreachable = `missing`); R2 corroborates the graph
+  executor against the raw mirror (raw absent = `missing`, never a mismatch); R3 presents the
+  tag deref sha, never judges (claw-graph v0.10.0 derefs to `fb3d041` ≠ its release-bump
+  commit — reported, not "fixed"). Mismatches render as `!!! MISMATCH !!!`; nothing is ever
+  rewritten — the graph is read-only to this package.
+- **Integrity**: `contentHash` = sha256 over the canonical JSON minus the hash field itself;
+  same store + same `now` → byte-identical bundles and markdown. GitHub 404 means a *determined*
+  absence; 5xx/network errors degrade the github face to `unavailable` — the bundle still
+  builds from the graph.
+- Renderers: `serializeEvidenceMarkdown` (executive summary + full appendix, maxTokens budget)
+  and `serializeEvidenceJson` (canonical key order, no budget). Test fixtures embed real
+  GitHub response copies (2026-09-05) — the test suite runs zero-network.
 
 ## Roles (devclaw inbox protocol)
 
