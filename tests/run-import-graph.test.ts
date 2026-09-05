@@ -377,6 +377,38 @@ describe("executor-ledger coordination render (D3)", () => {
   });
 });
 
+// ── v0.10: executor-ledger prove narrative (T4, D4 fixed form) ───────────
+
+describe("executor-ledger prove narrative (T4, D4 fixed form)", () => {
+  it("traceEvidence on a ledger event node + its assigned-to edge answers the same import principal", () => {
+    const h = harness();
+    importRaw(h, DEVCLAW_RUN_FIXTURES.executorLedger, "fixture:executorLedger");
+    const node = traceEvidence(h.store, { node: "pipeline:pipeline-clawgraph-v0100:detailed-design" });
+    expect(node.found).toBe(true);
+    expect(node.kind).toBe("node");
+    expect(node.provenance).toEqual({
+      actor: RUN_IMPORT_PRINCIPAL,
+      action: "import",
+      time: FIXED_TIME,
+      source: "fixture:executorLedger",
+    });
+    // D4 fixed narrative line — created by role:run-import-adapter [import]
+    expect(node.text).toEqual(
+      "node pipeline:pipeline-clawgraph-v0100:detailed-design (task) created by role:run-import-adapter [import] " +
+        "at 2026-09-04T12:00:00.000Z (source: fixture:executorLedger)"
+    );
+    const edge = traceEvidence(h.store, {
+      edge: { from: "pipeline:pipeline-clawgraph-v0100:detailed-design", to: "persona:jarvis", predicate: "assigned-to" },
+    });
+    expect(edge.found).toBe(true);
+    expect(edge.kind).toBe("edge");
+    expect(edge.text).toEqual(
+      "edge pipeline:pipeline-clawgraph-v0100:detailed-design -assigned-to-> persona:jarvis created by " +
+        "role:run-import-adapter [import] at 2026-09-04T12:00:00.000Z (source: fixture:executorLedger)"
+    );
+  });
+});
+
 describe("combined repo: role-map + run-import (D3 two orders)", () => {
   interface Combined {
     store: GraphStore;
@@ -472,5 +504,33 @@ describe("combined repo: role-map + run-import (D3 two orders)", () => {
     roleMapImport(c);
     runLedgerImport(c, { personaNodes: false });
     expect(() => runLedgerImport(c, { personaNodes: false })).toThrow(/conflict|exists|Duplicate/);
+  });
+
+  it("D4 demo: coordination hops2 sees task→persona and the role-map chain in one view", () => {
+    // Fixed demo shape (design D4, center on the event node — D4 execution
+    // note: the ledger face has no depends-on edges, so coordination centers
+    // sit on events, not the isolated run root). The BFS is undirected: hops2
+    // also reaches jarvis's other CODE events via the persona hub — honest,
+    // the demo center answers "what is this task's executor doing here".
+    // stage:CODE (hop 3) stays out — both endpoints must sit in radius:
+    // querySubgraphs view:coordination hops:2 center:pipeline:pipeline-clawgraph-v0100:detailed-design
+    // → (pipeline:pipeline-clawgraph-v0100:detailed-design, assigned-to, persona:jarvis)
+    //   (persona:jarvis, has-capability, role:Coder)      # role-map first, same repo
+    //   (pipeline:pipeline-clawgraph-v0100:implementation, assigned-to, persona:jarvis)
+    //   (pipeline:pipeline-clawgraph-v0100:unit-test, assigned-to, persona:jarvis)
+    const c = combinedHarness();
+    roleMapImport(c);
+    runLedgerImport(c, { personaNodes: false });
+    const res = querySubgraphs(c.store, {
+      centers: ["pipeline:pipeline-clawgraph-v0100:detailed-design"],
+      view: "coordination",
+      hops: 2,
+    });
+    expect(res.subgraphs[0].text).toEqual(
+      "(pipeline:pipeline-clawgraph-v0100:detailed-design, assigned-to, persona:jarvis)\n" +
+        "(persona:jarvis, has-capability, role:Coder)\n" +
+        "(pipeline:pipeline-clawgraph-v0100:implementation, assigned-to, persona:jarvis)\n" +
+        "(pipeline:pipeline-clawgraph-v0100:unit-test, assigned-to, persona:jarvis)"
+    );
   });
 });
