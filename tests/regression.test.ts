@@ -15,6 +15,7 @@ import {
   DEFAULT_SUSPECT_CRITERIA,
   REGRESSION_MAX_DEPTH,
   SUSPICION_WEIGHTS,
+  locateFirstDivergence,
   traceRegressionPropagation,
 } from "../src/regression";
 import type { Node, Provenance } from "../src/model";
@@ -40,8 +41,8 @@ interface ChainFixtureSpec {
  * Chain-face run fixture (substage-chain semantics: `to depends-on from`,
  * chain head depends-on run root, optional persona edges).
  */
-function chainGraph(specs: ChainFixtureSpec[], pipelineId = "p1") {
-  const store = new InMemoryGraphStore();
+function chainGraph(specs: ChainFixtureSpec[], pipelineId = "p1", into?: InMemoryGraphStore) {
+  const store = into ?? new InMemoryGraphStore();
   const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(ALLOW_ALL));
   const g = gate.guarded(gateCtx);
   const rootId = `pipeline:${pipelineId}`;
@@ -383,5 +384,124 @@ describe("R3 semantic direction locks (design §6 — anti-regression)", () => {
     expect(src).toContain("RISK-flavored");
     expect(src).toContain("Do NOT");
     expect(src).toContain("OutcomePrecisionFace.contractRisk");
+  });
+});
+
+describe("T2 — locateFirstDivergence", () => {
+  const okRun = (): ChainFixtureSpec[] => [
+    { name: "detailed-design", status: "completed", executor: "jarvis" },
+    { name: "implementation", status: "completed", executor: "jarvis" },
+    { name: "testing", status: "completed", executor: "edith" },
+  ];
+
+  it("finds status-differ as the first divergence", () => {
+    const failed = chainGraph(
+      okRun().map((s) => (s.name === "implementation" ? { ...s, status: "failed" } : s)),
+      "rf"
+    );
+    chainGraph(okRun().map((s) => ({ ...s, executor: undefined })), "ref", failed.store);
+    const r = locateFirstDivergence(failed.store, {
+      failedRunId: "rf",
+      failedNodeId: "pipeline:rf:testing",
+      referenceRunId: "ref",
+    });
+    expect(r.mode).toBe("first-divergence");
+    expect(r.root).toBe("pipeline:rf:implementation");
+    expect(r.divergence?.kind).toBe("status-differ");
+    expect(r.divergence?.detail).toContain("failed (failed) vs completed (reference)");
+    expect(r.alignedPrefix).toEqual([
+      { failed: "pipeline:rf:detailed-design", reference: "pipeline:ref:detailed-design" },
+    ]);
+  });
+
+  it("finds node-missing when the failed run lacks a reference step", () => {
+    const failedSpecs = okRun().filter((s) => s.name !== "implementation");
+    const failed = chainGraph(failedSpecs, "rf");
+    chainGraph(okRun().map((s) => ({ ...s, executor: undefined })), "ref", failed.store);
+    const r = locateFirstDivergence(failed.store, {
+      failedRunId: "rf",
+      failedNodeId: "pipeline:rf:testing",
+      referenceRunId: "ref",
+    });
+    expect(r.divergence?.kind).toBe("node-missing");
+    expect(r.divergence?.detail).toContain("absent in failed run");
+    expect(r.root).toBeNull(); // missing side has no failed node to point at
+  });
+
+  it("finds node-missing when the failed run carries an unregistered extra step", () => {
+    const failed = chainGraph([...okRun(), { name: "custom-hotfix", status: "completed" }], "rf");
+    chainGraph(okRun().map((s) => ({ ...s, executor: undefined })), "ref", failed.store);
+    const r = locateFirstDivergence(failed.store, {
+      failedRunId: "rf",
+      failedNodeId: "pipeline:rf:testing",
+      referenceRunId: "ref",
+    });
+    expect(r.divergence?.kind).toBe("node-missing");
+    expect(r.divergence?.detail).toContain("custom-hotfix");
+    expect(r.root).toBe("pipeline:rf:custom-hotfix");
+  });
+
+  it("finds upstream-differ when statuses match but chains diverge", () => {
+    // same nodes, same statuses — but the failed run re-wired testing to skip
+    // implementation (archive the original edge, add a skip edge)
+    const failed = chainGraph(okRun(), "rf");
+    const tx = failed.store.beginTx();
+    tx.updateEdge("pipeline:rf:testing", "pipeline:rf:implementation", "depends-on", { status: "archived" });
+    tx.addEdge({
+      from: "pipeline:rf:testing",
+      to: "pipeline:rf:detailed-design",
+      predicate: "depends-on",
+      status: "active",
+      provenance: prov,
+    });
+    tx.commit();
+    chainGraph(okRun().map((s) => ({ ...s, executor: undefined })), "ref", failed.store);
+    const r = locateFirstDivergence(failed.store, {
+      failedRunId: "rf",
+      failedNodeId: "pipeline:rf:testing",
+      referenceRunId: "ref",
+    });
+    expect(r.divergence?.kind).toBe("upstream-differ");
+    expect(r.divergence?.detail).toContain("implementation");
+    expect(r.root).toBe("pipeline:rf:testing");
+    expect(r.alignedPrefix).toHaveLength(2);
+  });
+
+  it("returns root: null for isomorphic runs (never guesses a cause)", () => {
+    const failed = chainGraph(okRun(), "rf");
+    chainGraph(okRun().map((s) => ({ ...s, executor: undefined })), "ref", failed.store);
+    const r = locateFirstDivergence(failed.store, {
+      failedRunId: "rf",
+      failedNodeId: "pipeline:rf:testing",
+      referenceRunId: "ref",
+    });
+    expect(r.root).toBeNull();
+    expect(r.divergence).toBeUndefined();
+    expect(r.alignedPrefix).toHaveLength(3);
+  });
+
+  it("degrades when the reference run is absent (ruling #2 degradation)", () => {
+    const failed = chainGraph(okRun(), "rf");
+    const r = locateFirstDivergence(failed.store, {
+      failedRunId: "rf",
+      failedNodeId: "pipeline:rf:testing",
+      referenceRunId: "nowhere",
+    });
+    expect(r.root).toBeNull();
+    expect(r.chainBroken?.reason).toBe("reference-run-absent");
+    // the T1 chain still rides along for the caller's second evidence line
+    expect(r.chain.root).toBe("pipeline:rf:testing");
+  });
+
+  it("always carries the T1 chain from failedNodeId", () => {
+    const failed = chainGraph(okRun(), "rf");
+    chainGraph(okRun().map((s) => ({ ...s, executor: undefined })), "ref", failed.store);
+    const r = locateFirstDivergence(failed.store, {
+      failedRunId: "rf",
+      failedNodeId: "pipeline:rf:testing",
+      referenceRunId: "ref",
+    });
+    expect(r.chain.root).toBe("pipeline:rf:testing");
+    expect(r.chain.mode).toBe("cluster-fallback");
   });
 });
