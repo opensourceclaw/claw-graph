@@ -25,6 +25,7 @@
 import type { Edge, EdgePredicate, Node, NodeId } from "./model";
 import type { GraphStore } from "./store";
 import type { LineageEdge } from "./lineage";
+import { SUBSTAGE_REGISTRY } from "./evidence_bundle";
 
 // ── Constants (design §7 — first-version values, 待校准 calibrate against
 //    false-positive data later; same D2 stance as eva SEVERITY_WEIGHT) ──────
@@ -329,4 +330,198 @@ export function traceRegressionPropagation(
           }
         : {}),
   };
+}
+
+// ── T2 — first-divergence localization (design §4; HarnessEvolve mode) ─────
+
+export interface DivergenceOptions {
+  /** Failed run's pipelineId. */
+  failedRunId: string;
+  failedNodeId: NodeId;
+  /**
+   * Reference run (pipelineId) provided by the caller — the graph NEVER
+   * decides that it is "successful"; semantics live with the consumer.
+   */
+  referenceRunId: string;
+  maxDepth?: number;
+}
+
+export interface DivergenceFinding {
+  failedNodeId?: NodeId;
+  referenceNodeId?: NodeId;
+  kind: "node-missing" | "status-differ" | "upstream-differ";
+  /** Both sides' measured values, verbatim (English, auditable). */
+  detail: string;
+}
+
+export interface DivergenceReport {
+  mode: "first-divergence";
+  /** First structurally diverging node on the failed side; null = isomorphic. */
+  root: NodeId | null;
+  divergence?: DivergenceFinding;
+  /** Aligned, equal pairs before the first divergence (audit replay). */
+  alignedPrefix: Array<{ failed: NodeId; reference: NodeId }>;
+  /** Full T1 chain from failedNodeId (two evidence lines for the caller). */
+  chain: PropagationChain;
+  chainBroken?: { reason: "reference-run-absent"; note: string };
+}
+
+const REGISTRY_ORDER = new Map<string, number>(SUBSTAGE_REGISTRY.map((s, i) => [s.id, i]));
+
+interface RunEventRef {
+  tail: string;
+  nodeId: NodeId;
+  status?: unknown;
+  order: number; // registry order; unregistered names trail by appearance
+}
+
+/**
+ * Events of one imported run in canonical order: registry definition order
+ * first, unregistered names trailing in graph iteration order (same policy as
+ * evidence_bundle's known/unknown split — design ruling #3).
+ */
+const runEventsOf = (g: GraphStore, runId: string): RunEventRef[] => {
+  const prefix = `pipeline:${runId}:`;
+  const events: RunEventRef[] = [];
+  let appearance = 0;
+  for (const node of g.nodes()) {
+    if (node.id === `pipeline:${runId}` || !node.id.startsWith(prefix)) continue;
+    const tail = node.id.slice(prefix.length);
+    const order = REGISTRY_ORDER.get(tail);
+    events.push({
+      tail,
+      nodeId: node.id,
+      status: node.attrs.status,
+      order: order ?? SUBSTAGE_REGISTRY.length + appearance++,
+    });
+  }
+  return events.sort((a, b) => a.order - b.order);
+};
+
+/** Normalize an upstream endpoint to a cross-run comparable tail. */
+const upstreamTail = (runId: string, endpoint: NodeId): string => {
+  const rootId = `pipeline:${runId}`;
+  if (endpoint === rootId) return "<run-root>";
+  return endpoint.startsWith(`${rootId}:`) ? endpoint.slice(rootId.length + 1) : endpoint;
+};
+
+const upstreamTails = (g: GraphStore, runId: string, id: NodeId): Set<string> => {
+  const tails = new Set<string>();
+  for (const e of g.outEdges(id)) {
+    if (e.status === "active" && e.predicate === "depends-on") {
+      tails.add(upstreamTail(runId, e.to));
+    }
+  }
+  return tails;
+};
+
+/**
+ * First-divergence localization against a caller-supplied reference run
+ * (design §4). Structural difference measurement only — three kinds:
+ * node-missing / status-differ / upstream-differ. Isomorphic runs honestly
+ * yield root: null (the caller's "failure" then has graph-external causes —
+ * never guessed). Chain-face graphs have no artifact edges, so "different
+ * artifact content" has no comparison surface (design §4.3 honesty).
+ */
+export function locateFirstDivergence(g: GraphStore, opts: DivergenceOptions): DivergenceReport {
+  const chain = traceRegressionPropagation(g, {
+    failedNodeId: opts.failedNodeId,
+    maxDepth: opts.maxDepth,
+  });
+
+  if (!g.getNode(`pipeline:${opts.referenceRunId}`)) {
+    return {
+      mode: "first-divergence",
+      root: null,
+      alignedPrefix: [],
+      chain,
+      chainBroken: {
+        reason: "reference-run-absent",
+        note: `reference run ${opts.referenceRunId} absent from graph — no alignment possible`,
+      },
+    };
+  }
+
+  const failedEvents = runEventsOf(g, opts.failedRunId);
+  const referenceEvents = runEventsOf(g, opts.referenceRunId);
+  const refByTail = new Map(referenceEvents.map((e) => [e.tail, e]));
+
+  // Scan order: registry order across BOTH runs (a reference-only registered
+  // step sits at its registry position, so a missing step is found where it
+  // belongs in the sequence, not masked by a later upstream-differ); only
+  // unregistered names trail (failed-run appearance first, ruling #3).
+  const failedByTail = new Map(failedEvents.map((e) => [e.tail, e]));
+  const tails = new Set<string>([...failedByTail.keys(), ...refByTail.keys()]);
+  const merged: Array<{ tail: string; failed?: RunEventRef; reference?: RunEventRef }> = [];
+  const failedAppearance = new Map(failedEvents.map((e, i) => [e.tail, i]));
+  const refAppearance = new Map(referenceEvents.map((e, i) => [e.tail, i]));
+  const orderOf = (tail: string): number => {
+    const reg = REGISTRY_ORDER.get(tail);
+    if (reg !== undefined) return reg;
+    const f = failedAppearance.get(tail);
+    if (f !== undefined) return SUBSTAGE_REGISTRY.length + f;
+    return SUBSTAGE_REGISTRY.length + failedEvents.length + (refAppearance.get(tail) ?? 0);
+  };
+  for (const tail of tails) {
+    merged.push({ tail, failed: failedByTail.get(tail), reference: refByTail.get(tail) });
+  }
+  merged.sort((a, b) => orderOf(a.tail) - orderOf(b.tail));
+
+  const alignedPrefix: DivergenceReport["alignedPrefix"] = [];
+  for (const { failed, reference } of merged) {
+    if (failed && reference) {
+      const fStatus = typeof failed.status === "string" ? failed.status : undefined;
+      const rStatus = typeof reference.status === "string" ? reference.status : undefined;
+      if (fStatus !== rStatus) {
+        return {
+          mode: "first-divergence",
+          root: failed.nodeId,
+          divergence: {
+            failedNodeId: failed.nodeId,
+            referenceNodeId: reference.nodeId,
+            kind: "status-differ",
+            detail: `substage '${failed.tail}' status: ${fStatus ?? "<absent>"} (failed) vs ${rStatus ?? "<absent>"} (reference)`,
+          },
+          alignedPrefix,
+          chain,
+        };
+      }
+      const fUp = upstreamTails(g, opts.failedRunId, failed.nodeId);
+      const rUp = upstreamTails(g, opts.referenceRunId, reference.nodeId);
+      const sameUp = fUp.size === rUp.size && [...fUp].every((t) => rUp.has(t));
+      if (!sameUp) {
+        const fmt = (s: Set<string>) => `{${[...s].sort().join(", ")}}`;
+        return {
+          mode: "first-divergence",
+          root: failed.nodeId,
+          divergence: {
+            failedNodeId: failed.nodeId,
+            referenceNodeId: reference.nodeId,
+            kind: "upstream-differ",
+            detail: `substage '${failed.tail}' upstream: ${fmt(fUp)} (failed) vs ${fmt(rUp)} (reference)`,
+          },
+          alignedPrefix,
+          chain,
+        };
+      }
+      alignedPrefix.push({ failed: failed.nodeId, reference: reference.nodeId });
+      continue;
+    }
+    // one side lacks the substage entirely
+    const present = failed ?? reference!;
+    return {
+      mode: "first-divergence",
+      root: failed ? failed.nodeId : null,
+      divergence: {
+        ...(failed ? { failedNodeId: failed.nodeId } : {}),
+        referenceNodeId: reference?.nodeId,
+        kind: "node-missing",
+        detail: `substage '${present.tail}' present in ${failed ? "failed" : "reference"} run, absent in ${failed ? "reference" : "failed"} run`,
+      },
+      alignedPrefix,
+      chain,
+    };
+  }
+
+  return { mode: "first-divergence", root: null, alignedPrefix, chain };
 }
