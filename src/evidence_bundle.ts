@@ -38,8 +38,10 @@
 import { createHash } from "node:crypto";
 import type { AuditStore } from "./audit";
 import type { GithubAnchors } from "./github_anchors";
+import type { NodeId } from "./model";
 import type { RunParseResult } from "./run_import";
 import { parseDevclawRun } from "./run_import";
+import type { DivergenceReport, PropagationChain } from "./regression";
 import type { GraphStore } from "./store";
 
 // ── Registry snapshot (devclaw v9.8.0, tag 90b0b38c — see header) ────────
@@ -279,6 +281,32 @@ export interface ReleaseEvidence {
   };
 }
 
+/**
+ * v0.12.0 — caller-supplied regression-propagation evidence (design §5, ruling
+ * #4: the bundle NEVER runs the query itself — assembly stays pure aggregation;
+ * the caller traces propagation first and hands the result in).
+ *
+ * R3 SEMANTIC DIRECTION (hard warning, mirrors src/regression.ts): every
+ * suspicionScore carried here is RISK-flavored — HIGHER = MORE SUSPICIOUS.
+ * Do NOT feed it into quality-score consumers without inversion (claw-rl
+ * OutcomePrecisionFace.contractRisk is a QUALITY score, higher = better;
+ * straight feeding would reward damage — cf. claw-eva v2.6.0 ruling #2).
+ */
+export interface RegressionEvidence {
+  mode: "first-divergence" | "cluster-fallback";
+  root: NodeId | null;
+  /** ChainLink projection: score + basis ids (reasons stay in the query output). */
+  chain: Array<{
+    nodeId: NodeId;
+    depth: number;
+    suspicionScore: number;
+    bases: string[];
+    executor?: string;
+  }>;
+  divergence?: DivergenceReport["divergence"];
+  chainBroken?: { reason: string; note: string };
+}
+
 export interface EvidenceBundle {
   schema: "claw-graph.evidence-bundle";
   schemaVersion: 1;
@@ -296,6 +324,14 @@ export interface EvidenceBundle {
   release?: ReleaseEvidence;
   /** GitHub adapter reachability. */
   github: { state: "ok" | "unavailable"; note?: string };
+  /**
+   * v0.12 optional additive section — schemaVersion STAYS 1 (JSON-evolution
+   * rule: optional added fields are the same schema; bumping would break
+   * strict ===1 consumers, violating the v0.11 zero-break hard item).
+   * Absent when the caller passes no regression result — old bundles are
+   * byte-shaped identical (contentHash path unchanged).
+   */
+  regression?: RegressionEvidence;
 }
 
 // ── Assembly inputs ───────────────────────────────────────────────────────
@@ -314,6 +350,12 @@ export interface CollectEvidenceOptions {
   github?: GithubAnchors;
   /** Raw run mirror (optional corroboration: completedAt + R2 executor values). */
   raw?: Record<string, unknown>;
+  /**
+   * v0.12 — caller-traced propagation result (traceRegressionPropagation or
+   * locateFirstDivergence) to carry into the bundle. The bundle never runs
+   * the query itself (ruling #4).
+   */
+  regression?: PropagationChain | DivergenceReport;
 }
 
 // ── Assembly (design D2/D3, T4) ──────────────────────────────────────────
@@ -416,8 +458,32 @@ export async function collectPipelineEvidence(
     events,
     ...(release !== undefined ? { release } : {}),
     github,
+    ...(opts.regression !== undefined ? { regression: regressionEvidenceOf(opts.regression) } : {}),
   };
   return { ...inner, contentHash: { alg: "sha256", value: hashOf(inner) } };
+}
+
+/** Project the caller's query output into the bundle-carried shape (design §5.1). */
+function regressionEvidenceOf(r: PropagationChain | DivergenceReport): RegressionEvidence {
+  const chain: PropagationChain =
+    r.mode === "first-divergence" ? (r as DivergenceReport).chain : (r as PropagationChain);
+  const topBroken = (r as { chainBroken?: { reason: string; note: string } }).chainBroken;
+  const chainBroken = chain.chainBroken ?? topBroken;
+  return {
+    mode: r.mode,
+    root: r.root,
+    chain: chain.chain.map((l) => ({
+      nodeId: l.nodeId,
+      depth: l.depth,
+      suspicionScore: l.suspicionScore,
+      bases: l.bases.map((b) => b.basis),
+      ...(l.executor ? { executor: l.executor.persona } : {}),
+    })),
+    ...(r.mode === "first-divergence" && "divergence" in r && r.divergence
+      ? { divergence: r.divergence }
+      : {}),
+    ...(chainBroken ? { chainBroken } : {}),
+  };
 }
 
 /** sha256 over the canonical JSON (fixed key order = construction order; no hash self-reference). */

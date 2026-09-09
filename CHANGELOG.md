@@ -2,6 +2,17 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.12.0] — 2026-09-09
+
+### Added
+
+v0.12 是错误链追溯查询版（SWE-Milestone §5.5 机制 + HarnessEvolve 参照轨迹对照，引机制不引死数字）：回归传播视图「可疑链 backward walk + 可注入可疑判据 + 首分歧定位 + 证据包收纳」。纯 additive——run_import / queryLineage / evidence_bundle 既有语义零改，既有测试零修改，schemaVersion 保持 1（v0.11 证据包消费者零破坏）。
+
+- **`traceRegressionPropagation(g, opts)`**（新模块 `src/regression.ts`）：从失败节点沿 `depends-on`（可注入扩展 `derived-from`）backward walk，逐层跑可疑判据、按 suspicionScore 排序；默认判据四条全证据缺失型（no_evidence_anchor / completed_upstream / status_missing / executor_unassigned），整组可注入；防雪球 maxDepth 3 / maxCandidates 16 / maxFanOut 8（truncated 标记）；资源缺失降级不抛错（start-not-found / no-edges / candidate-cap），`assigned-to` 误入谓词抛 RangeError（裁决 #2 防呆）。**R3 语义方向**：suspicionScore 是风险分（高=更可疑），勿反转直填质量分消费方——两个导出面 JSDoc 硬警告 + 源码锁测试。
+- **`locateFirstDivergence(g, opts)`**（HarnessEvolve 首分歧模式）：调用方提供参照 run（参数名 referenceRunId——graph 永不判定成功）；substage 尾段按 27 项 registry 定义序对齐（注册名参照独有项落其位次，未注册名 trailing——裁决 #3）；三种结构差异判定 node-missing / status-differ / upstream-differ（上游集按尾段归一比较）；同构诚实返回 root: null。
+- **claw-rl 单跳等价兼容（硬性项）**：单跳 + rl 谓词下 nodes/edges 与 `queryLineage` 逐一相等，`AttributionRecord` 字段可推导（等价性测试锁定）——rl 升级多跳归因无 API 断裂。
+- **`EvidenceBundle.regression?`**（optional additive，schemaVersion 保持 1）：调用方传入查询结果（裁决 #4——bundle 永不自行跑查询）；字段缺席时 bundle 形状与 contentHash 路径与 v0.11 完全一致。
+
 ## [0.11.0] — 2026-09-05
 
 ### Added
