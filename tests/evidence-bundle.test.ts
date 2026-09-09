@@ -655,3 +655,96 @@ describe("contentHash + determinism (T4)", () => {
     expect(b2.contentHash.value).not.toBe(a.contentHash.value);
   });
 });
+
+// ── v0.12: regression evidence section (optional additive, schemaVersion 1) ──
+
+import { traceRegressionPropagation } from "../src/regression";
+import { serializeEvidenceJson, serializeEvidenceMarkdown } from "../src/evidence_render";
+
+describe("v0.12 regression section — optional additive (design §5)", () => {
+  it("carries the caller's query result; absent when not passed (zero-break)", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const baseOpts = {
+      pipelineId: "devclawRun980",
+      audit: h.audit,
+      now: OK_NOW,
+    } as const;
+    const bare = await collectPipelineEvidence(h.store, baseOpts);
+    expect(bare.regression).toBeUndefined();
+    expect(Object.keys(bare)).not.toContain("regression"); // absent, not null
+
+    const chain = traceRegressionPropagation(h.store, {
+      failedNodeId: "pipeline:devclawRun980:git-commit",
+    });
+    const withR = await collectPipelineEvidence(h.store, { ...baseOpts, regression: chain });
+    expect(withR.regression).toBeDefined();
+    expect(withR.regression!.mode).toBe("cluster-fallback");
+    expect(withR.regression!.root).toBe("pipeline:devclawRun980:git-commit");
+    expect(withR.regression!.chain.every((l) => typeof l.suspicionScore === "number")).toBe(true);
+    expect(withR.regression!.chain.every((l) => l.bases.every((b) => typeof b === "string"))).toBe(true);
+  });
+
+  it("projects a DivergenceReport (mode + divergence) and renders without breaking", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const chain = traceRegressionPropagation(h.store, {
+      failedNodeId: "pipeline:devclawRun980:git-commit",
+    });
+    // caller-shaped first-divergence report (bundle stores it verbatim-shaped)
+    const report = {
+      mode: "first-divergence" as const,
+      root: chain.root,
+      divergence: {
+        failedNodeId: chain.root,
+        kind: "status-differ" as const,
+        detail: "substage 'git-commit' status: completed (failed) vs pending (reference)",
+      },
+      alignedPrefix: [],
+      chain,
+    };
+    const b = await collectPipelineEvidence(h.store, {
+      pipelineId: "devclawRun980",
+      now: OK_NOW,
+      regression: report,
+    });
+    expect(b.regression!.mode).toBe("first-divergence");
+    expect(b.regression!.divergence?.kind).toBe("status-differ");
+    const rendered = serializeEvidenceJson(b);
+    expect(rendered).toContain("regression");
+    const md = serializeEvidenceMarkdown(b);
+    expect(md.text.length).toBeGreaterThan(0);
+  });
+
+  it("keeps contentHash deterministic and self-consistent with/without regression", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const baseOpts = { pipelineId: "devclawRun980", audit: h.audit, now: OK_NOW } as const;
+    const a1 = await collectPipelineEvidence(h.store, baseOpts);
+    const a2 = await collectPipelineEvidence(h.store, baseOpts);
+    expect(a1.contentHash).toEqual(a2.contentHash); // deterministic
+
+    const chain = traceRegressionPropagation(h.store, {
+      failedNodeId: "pipeline:devclawRun980:git-commit",
+    });
+    const withR = await collectPipelineEvidence(h.store, { ...baseOpts, regression: chain });
+    // hashes differ (payload differs) but both verify against their own payload
+    const { contentHash: hashBare, ...payloadBare } = a1;
+    const { contentHash: hashWith, ...payloadWith } = withR;
+    const { createHash } = await import("node:crypto");
+    expect(createHash("sha256").update(JSON.stringify(payloadBare)).digest("hex")).toBe(hashBare.value);
+    expect(createHash("sha256").update(JSON.stringify(payloadWith)).digest("hex")).toBe(hashWith.value);
+    expect(hashBare.value).not.toBe(hashWith.value);
+  });
+
+  it("v0.11 bundle shape unchanged when regression is absent (schemaVersion stays 1)", async () => {
+    const h = harness();
+    importRun(h, DEVCLAW_RUN_FIXTURES.devclawRun980, "fixture:devclawRun980");
+    const b = await collectPipelineEvidence(h.store, { pipelineId: "devclawRun980", now: OK_NOW });
+    expect(b.schemaVersion).toBe(1);
+    // construction-order keys (contentHash spreads last); v0.11 set unchanged
+    expect(Object.keys(b)).toEqual([
+      "schema", "schemaVersion", "generatedAt", "target", "summary", "events", "github", "contentHash",
+    ]);
+  });
+});
