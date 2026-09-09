@@ -141,3 +141,22 @@ export type {
   GithubTagAnchor,
   GithubWorkflowRunAnchor,
 } from "./github_anchors";
+
+// ── v0.12: regression propagation view (suspect-chain walk + first divergence) ──
+// R3: suspicionScore is RISK-flavored (higher = more suspicious) — do NOT feed
+// into quality-score consumers (claw-rl OutcomePrecisionFace.contractRisk)
+// without inversion. See src/regression.ts header.
+export { locateFirstDivergence, traceRegressionPropagation } from "./regression";
+export type {
+  ChainLink,
+  DivergenceFinding,
+  DivergenceOptions,
+  DivergenceReport,
+  PropagationChain,
+  SuspectBasis,
+  SuspectContext,
+  SuspectCriterion,
+  SuspectVerdict,
+  TracePropagationOptions,
+} from "./regression";
+export type { RegressionEvidence } from "./evidence_bundle";

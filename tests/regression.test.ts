@@ -151,6 +151,19 @@ describe("T1 walk — traceRegressionPropagation", () => {
   it("defaults to maxDepth 3 (design §7)", () => {
     expect(REGRESSION_MAX_DEPTH).toBe(3);
   });
+
+  it("omits per-edge provenance when includeProvenance is false (default true)", () => {
+    const { store, ids } = chainGraph([
+      { name: "a", status: "completed" },
+      { name: "f", status: "failed" },
+    ]);
+    const r = traceRegressionPropagation(store, {
+      failedNodeId: ids[1].id,
+      includeProvenance: false,
+    });
+    expect(r.provenance.length).toBeGreaterThan(0);
+    expect(r.provenance.every((e) => e.provenance === undefined)).toBe(true);
+  });
 });
 
 describe("T1 default criteria", () => {
@@ -384,6 +397,13 @@ describe("R3 semantic direction locks (design §6 — anti-regression)", () => {
     expect(src).toContain("RISK-flavored");
     expect(src).toContain("Do NOT");
     expect(src).toContain("OutcomePrecisionFace.contractRisk");
+    // the bundle face carries it too (review hard item: BOTH export surfaces)
+    const bundleSrc = fs.readFileSync("src/evidence_bundle.ts", "utf8");
+    expect(bundleSrc).toContain("RISK-flavored");
+    expect(bundleSrc).toContain("Do NOT");
+    expect(bundleSrc).toContain("OutcomePrecisionFace.contractRisk");
+    const indexSrc = fs.readFileSync("src/index.ts", "utf8");
+    expect(indexSrc).toContain("do NOT feed");
   });
 });
 
