@@ -1,4 +1,4 @@
-// claw-graph v0.12.0 — openclaw plugin entry: definePluginEntry + seven agent tools
+// claw-graph v0.13.0 — openclaw plugin entry: definePluginEntry + seven agent tools
 //
 // SDK-conformant plugin surface (claw-mem/claw-ctx pattern): tools are the
 // only exposure — read-only (subgraph/lineage/audit/multi/community/trace) +
