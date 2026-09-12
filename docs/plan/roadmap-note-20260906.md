@@ -15,3 +15,7 @@
 ## Update (2026-09-08 23:25)
 
 **v0.12.0 已立项**（Peter 批准）：错误链追溯 / 回归传播视图（SWE-Milestone §5.5 + HarnessEvolve）。计划：`docs/plan/v0.12-error-chain-iteration-plan.md`。「等用户调研」方针由用户指令覆盖，调研结论出后再定 v0.13+ 方向。
+
+## Update (2026-09-12 19:46)
+
+**v0.13.0 已立项**（Peter 批准，主会话口头批准，Friday 记录）：ledger 回灌管道 graph 侧（批量导入 + 多 run 命名空间 + 幂等去重）。计划：`docs/plan/v0.13-ledger-reimport-pipeline-plan.md`（commit 5f72733）。背景：源自 devclaw v11.1.0 T1+T2 的 graph 侧改造；devclaw v11 路线图已于 09-06 revert（原因待查，D2 记录于计划 §5），本版不依赖 devclaw 侧工作。detailed-design 任务已投 Jarvis（`inbox/inbox-plan/design-v013-detailed-design.md`）。
