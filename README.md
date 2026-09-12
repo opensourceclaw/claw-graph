@@ -19,6 +19,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 
 ## Status
 
+- ✅ **0.13.0 — batch ledger import & multi-run namespaces** (2026-09-12). `importRunLedger` (batch parse → render → `run:<tag>:` namespace rewrite → structural diff → one governed transaction), idempotent re-import (in-place `update-node` with provenance preserved, orphans reported, archived edges never resurrected), cross-run `depends-on` chains from a caller-supplied `tagSequence` (regression propagation reaches predecessor runs on default predicates), per-entry failure reports that never block the batch, gate-doc artifact nodes (nodes-only), `scanLedgerDir` / `listLedgerNamespaces` helpers. The v0.9 parse/render layer stays frozen; ADR-002 records the decisions and the namespace-unaware consumer boundary. Purely additive.
 - ✅ **0.12.0 — regression propagation view** (2026-09-09). `traceRegressionPropagation` (backward suspect-chain walk: injectable evidence-gap criteria, suspicion-scored, snowball-capped, provenance-carried) + `locateFirstDivergence` (caller-supplied reference run, registry-ordered substage alignment, three structural difference kinds) + optional `EvidenceBundle.regression?` (schemaVersion stays 1, v0.11 consumers unbroken). claw-rl single-hop equivalence locked. suspicionScore is RISK-flavored (higher = more suspicious) — never feed quality-score consumers without inversion. Purely additive.
 - ✅ **0.11.0 — audit evidence package** (2026-09-05). `collectPipelineEvidence` (graph aggregation + GitHub anchors + raw-mirror corroboration → self-hashing evidence bundle), rule-driven crossCheck (R1 release existence / R2 executor corroboration / R3 present-never-judge), two-layer markdown + canonical JSON renderers. Library-only: plugin surfaces and the model untouched. Purely additive.
 - ✅ **0.8.0 — evidence trace** (2026-09-04). `traceEvidence` (single-entity provenance + audit history), gated `includeProvenance` carry on subgraph/lineage reads (default off — output shape untouched), and `graph_trace` joins both agent surfaces (7 tools each). Purely additive.
@@ -320,6 +321,38 @@ g.commit();                                      // single transaction; every wr
 - **Fixture refresh**: `DEVCLAW_RUN_FIXTURES` embeds raw JSON mirrors of real run records
   (`.devclaw` is overwritten per run — mirrors must be embedded copies). When a source file
   drifts → re-copy the mirror + bump the "mirrored at" note in `src/run_import.ts`.
+
+### Batch ledger import (v0.13)
+
+Many runs, one store, idempotent: `importRunLedger` wraps the frozen single-run
+adapter with `run:<tag>:` namespaces, a structural idempotency diff, and a
+per-entry failure report. Re-imports are no-ops; a changed file updates exactly
+the differing nodes (in place, provenance preserved, history in the audit
+trail); unknown-face files are reported `unsupported` with a rawKeys diagnosis
+and never block the batch. Cross-run version edges reuse `depends-on`
+(new → old, caller-supplied `tagSequence`), so lineage and
+`traceRegressionPropagation` traverse run boundaries. `evidence_bundle` /
+`locateFirstDivergence` remain namespace-unaware (see ADR-002).
+
+```ts
+import { importRunLedger, importRunLedgerFromDir, scanLedgerDir, listLedgerNamespaces,
+         InMemoryGraphStore, GovernedWriteGate, DefaultPermissionChecker,
+         runImportPermissionRules } from "@opensourceclaw/claw-graph";
+
+const store = new InMemoryGraphStore();
+const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(runImportPermissionRules()));
+const entries = [
+  { tag: "v9.0.0-rc.8", pipelineState: rawRunJson },            // tag = namespace segment (no ":")
+  { tag: "v9.0.0-rc.9", pipelineState: rawJson2, gateDocs: [{ name: "build-gate-rc9.md" }] },
+];
+const report = importRunLedger(store, gate, entries, {
+  tagSequence: ["v9.0.0-rc.8", "v9.0.0-rc.9"], // caller-declared order, old → new
+  dryRun: false,                                // plan-only pre-flight available
+});
+report.totals;                                  // {imported, unchanged, unsupported, errors, opsIssued, ...}
+// re-running the same batch issues zero ops (idempotent); nodes present in the
+// store but absent from a re-imported file are reported as `orphans`.
+```
 
 ### Audit evidence package (v0.11)
 

@@ -480,9 +480,17 @@ export function parseDevclawRun(raw: unknown): RunParseResult {
 /** Trusted writer identity for run imports. Module constant — never read from params or raw run fields. */
 export const RUN_IMPORT_PRINCIPAL = "role:run-import-adapter";
 
-/** Single allow-list rule: run import only. Every other principal is default-deny (no rule matches). */
+/**
+ * Allow-list for run imports: add-* (v0.9) plus update-node (v0.13 additive —
+ * batch ledger re-imports update differing attrs in place; single-run imports
+ * only ever add, so the extra rule never fires for them). Every other
+ * principal is default-deny (no rule matches).
+ */
 export function runImportPermissionRules(): PermissionRule[] {
-  return [{ id: "run-import-add", principal: RUN_IMPORT_PRINCIPAL, subject: "*", action: "add-*", allowed: true }];
+  return [
+    { id: "run-import-add", principal: RUN_IMPORT_PRINCIPAL, subject: "*", action: "add-*", allowed: true },
+    { id: "run-import-update", principal: RUN_IMPORT_PRINCIPAL, subject: "*", action: "update-node", allowed: true },
+  ];
 }
 
 const runRootId = (pipelineId: string): string => `pipeline:${pipelineId}`;
