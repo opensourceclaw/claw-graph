@@ -160,3 +160,28 @@ export type {
   TracePropagationOptions,
 } from "./regression";
 export type { RegressionEvidence } from "./evidence_bundle";
+
+// ── v0.13: batch ledger import + multi-run namespaces ────────────────────
+export {
+  GATE_DOC_KIND,
+  GATE_DOC_SLUG_MAX,
+  LEDGER_NAMESPACE_PREFIX,
+  RAW_KEYS_LIMIT,
+  SUPPORTED_SCAN_PATTERN,
+  TAG_PATTERN,
+  importRunLedger,
+  importRunLedgerFromDir,
+  listLedgerNamespaces,
+  namespaceRunWrites,
+  scanLedgerDir,
+} from "./ledger_import";
+export type {
+  EntryReport,
+  EntryStatus,
+  ImportRunLedgerOptions,
+  LedgerEntry,
+  LedgerGateDoc,
+  LedgerImportReport,
+  LedgerNamespaceInfo,
+  ScannedLedgerEntry,
+} from "./ledger_import";

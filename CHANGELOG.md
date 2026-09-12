@@ -2,6 +2,25 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.13.0] — 2026-09-12
+
+### Added
+
+v0.13 是批量 ledger 导入版（多 run 命名空间 + 幂等重导 + 透明失败清单）：把 devclaw 语料（逐版本 pipeline-state 快照）以批量、命名空间隔离、幂等的方式资产化入图。设计权威 `docs/design/v0.13-detailed-design.md`（APPROVED，7 项裁决全采纳，`docs/design-review-v013.md`）；决策记录 `docs/adr/adr-002-ledger-batch-import-namespace.md`。纯 additive——run_import parse/render（v0.9 冻结面）零改、既有测试零修改（唯一 additive 触点：`runImportPermissionRules()` 追加 update-node allow 规则）。
+
+- **`importRunLedger(store, gate, entries, opts)`**（新模块 `src/ledger_import.ts`）：一次入图多 run；per-entry 报告（status / counts / warnings / errors / rawKeys / orphans / contentHash），解析失败、unknown face、tag 非法、批内 (tag, pipelineId) 重复、节点 type 冲突全部不阻塞整批；写阶段单事务原子批（plan 阶段前置全部可预见错误，写阶段异常整批回滚）。`dryRun` 纯 plan 零副作用。
+- **多 run 命名空间**：`namespaceRunWrites` 渲染后纯改写 pass——`run:<tag>:` 前缀加于 `pipeline:*` 节点 id 与边端点；`persona:*` 保持全局（agent 身份非 run 数据）；attrs 不动；输出新对象。tag 由调用方声明（禁 `:`），同名事件/文档跨 run 隔离并存。
+- **跨 run 版本边 = 复用 `depends-on`**（裁决 #2 B 案）：调用方 `tagSequence`（旧→新）+ 最近可导入前驱链（缺失 tag 桥接 + note）；`run:<新> depends-on run:<旧>`；`traceRegressionPropagation` 默认谓词直达跨 run——v0.12 §3.6 备案的跨 run 传播数据缺口闭合。
+- **幂等**：确定性 id + 结构化对比（缺失 add / attrs 同 skip / attrs 异 in-place `update-node`（provenance 保持原值、变更史在 audit before/after）/ type 异 entry error）；archived 边不复活；无删除，图有源无 → orphans 报告。`contentHash`（sha256，图可见投影、排除 provenance/time）为报告级指纹，不落图不参与判定。
+- **`scanLedgerDir` / `importRunLedgerFromDir` / `listLedgerNamespaces`**：目录扫描（`pipeline-state*.json`，tag = version 字段 ?? 文件名派生）、目录便利入口、命名空间只读目录（per-run 节点数 + run 根）。
+- **gate 文档节点（nodes-only，裁决 #6）**：`kind:"gate-doc"` artifact 节点、命名空间 id、provenance 承载调用方 ref；registry 无 task↔artifact 谓词，不发明连接。
+- **实仓 smoke**：`scripts/ledger-smoke.mjs`（只读 devclaw `.devclaw/` 与 `~/.openclaw/processes/`，零写入）——30 文件 / 16 run 全量导入、重导零写入、四例查询贯通（lineage 跨 run / 回归传播默认谓词跨 run / 单大连通分量 / 命名空间规模）。
+
+### Notes
+
+- unknown face（legacy schema）文件判 `unsupported`：不出占位 run 根（裁决 #7 诚实空语义），报告 rawKeys 诊断透明可见——实测 30 文件中 14 落此（detector 集冻结，恢复面列设计附录 A 留独立立项）。
+- `evidence_bundle` / `locateFirstDivergence` 命名空间不感知（`pipeline:<id>` 前缀构造），本版不改造（裁决 #4 冻结面）——边界声明见 ADR-002 附录。
+
 ## [0.12.0] — 2026-09-09
 
 ### Added
