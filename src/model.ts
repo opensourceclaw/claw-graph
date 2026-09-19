@@ -75,14 +75,55 @@ export function edgeKey(from: NodeId, to: NodeId, predicate: EdgePredicate): str
 // ── Node type schemas (TypeBox, schema-driven — no typeless graphs) ─────
 
 /**
+ * Host-writeback slot shapes (v0.14, ADR-003): host-owned data — graph stores
+ * it, never interprets it. Mirrors the producer contracts verbatim: devclaw
+ * rc.3 ledger face (cost fields nullable — null = no real source, never 0)
+ * and claw-mem 7.8.0 CardLifecycleStats (counts + attribution, no null). The
+ * rc.1 design §5 literals were corrected to these measured shapes at
+ * design-review (2026-09-19): the shape source means "must not mismatch the
+ * producers", not "copy a falsified field type".
+ */
+export interface TaskLifecycleStats {
+  stableRuns?: number;
+  backwardRetention?: number;
+  pathAttribution?: string;
+}
+
+export interface TaskAcceptanceCost {
+  tokens?: number | null;
+  wallClockMs?: number | null;
+}
+
+const nonNegative = Type.Number({ minimum: 0 });
+const TaskLifecycleStatsSchema = Type.Object(
+  {
+    stableRuns: Type.Optional(nonNegative),
+    backwardRetention: Type.Optional(nonNegative),
+    pathAttribution: Type.Optional(Type.String()),
+  },
+  { additionalProperties: false }
+);
+const TaskAcceptanceCostSchema = Type.Object(
+  {
+    tokens: Type.Optional(Type.Union([nonNegative, Type.Null()])),
+    wallClockMs: Type.Optional(Type.Union([nonNegative, Type.Null()])),
+  },
+  { additionalProperties: false }
+);
+
+/**
  * Per-type attrs schema. Strict (additionalProperties: false) so stray
  * fields are rejected: a node's shape is fully determined by its type.
+ * v0.14: `lifecycle` / `acceptanceCost` are registered optional slots
+ * (closure maintained — unknown keys, nested included, are still rejected).
  */
 export const NodeTypeSchemas = {
   task: Type.Object(
     {
       name: Type.String(),
       status: Type.Optional(Type.String()),
+      lifecycle: Type.Optional(TaskLifecycleStatsSchema),
+      acceptanceCost: Type.Optional(TaskAcceptanceCostSchema),
     },
     { additionalProperties: false }
   ),
