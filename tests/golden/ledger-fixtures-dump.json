@@ -1,0 +1,3210 @@
+{
+  "singleRun": {
+    "stageSnapshot": {
+      "nodes": [
+        {
+          "id": "pipeline:pipeline-clawgraph-v090",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-clawgraph-v090",
+            "status": "in_progress"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:PLAN",
+          "type": "task",
+          "attrs": {
+            "name": "PLAN",
+            "status": "in_progress"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:CODE",
+          "type": "task",
+          "attrs": {
+            "name": "CODE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:BUILD",
+          "type": "task",
+          "attrs": {
+            "name": "BUILD",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:TEST",
+          "type": "task",
+          "attrs": {
+            "name": "TEST",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:RELEASE",
+          "type": "task",
+          "attrs": {
+            "name": "RELEASE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:DEPLOY",
+          "type": "task",
+          "attrs": {
+            "name": "DEPLOY",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:OPERATE",
+          "type": "task",
+          "attrs": {
+            "name": "OPERATE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:OBSERVE",
+          "type": "task",
+          "attrs": {
+            "name": "OBSERVE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v090:GOVERN",
+          "type": "task",
+          "attrs": {
+            "name": "GOVERN",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageSnapshot"
+          }
+        }
+      ],
+      "edges": []
+    },
+    "substageChain": {
+      "nodes": [
+        {
+          "id": "pipeline:e2e-full",
+          "type": "task",
+          "attrs": {
+            "name": "e2e-full"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:testing",
+          "type": "task",
+          "attrs": {
+            "name": "testing"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:e2e-scenarios",
+          "type": "task",
+          "attrs": {
+            "name": "e2e-scenarios"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:performance-test",
+          "type": "task",
+          "attrs": {
+            "name": "performance-test"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:acceptance",
+          "type": "task",
+          "attrs": {
+            "name": "acceptance"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "id": "pipeline:e2e-full:git-commit",
+          "type": "task",
+          "attrs": {
+            "name": "git-commit"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "pipeline:e2e-full:requirements",
+          "to": "pipeline:e2e-full",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:architecture",
+          "to": "pipeline:e2e-full:requirements",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:iteration-planning",
+          "to": "pipeline:e2e-full:architecture",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:detailed-design",
+          "to": "pipeline:e2e-full:iteration-planning",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:design-review",
+          "to": "pipeline:e2e-full:detailed-design",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:implementation",
+          "to": "pipeline:e2e-full:design-review",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:code-review",
+          "to": "pipeline:e2e-full:implementation",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:unit-test",
+          "to": "pipeline:e2e-full:code-review",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:testing",
+          "to": "pipeline:e2e-full:unit-test",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:e2e-scenarios",
+          "to": "pipeline:e2e-full:testing",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:performance-test",
+          "to": "pipeline:e2e-full:e2e-scenarios",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:acceptance",
+          "to": "pipeline:e2e-full:performance-test",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        },
+        {
+          "from": "pipeline:e2e-full:git-commit",
+          "to": "pipeline:e2e-full:acceptance",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:substageChain"
+          }
+        }
+      ]
+    },
+    "stageHistory": {
+      "nodes": [
+        {
+          "id": "pipeline:pipeline-20260810-rc20",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-20260810-rc20"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageHistory"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-20260810-rc20:PLAN",
+          "type": "task",
+          "attrs": {
+            "name": "PLAN"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageHistory"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-20260810-rc20:CODE",
+          "type": "task",
+          "attrs": {
+            "name": "CODE"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageHistory"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "pipeline:pipeline-20260810-rc20:PLAN",
+          "to": "pipeline:pipeline-20260810-rc20",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageHistory"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-20260810-rc20:CODE",
+          "to": "pipeline:pipeline-20260810-rc20:PLAN",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:stageHistory"
+          }
+        }
+      ]
+    },
+    "executorLedger": {
+      "nodes": [
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-clawgraph-v0100"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "persona:friday",
+          "type": "agent",
+          "attrs": {
+            "name": "Friday"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "id": "persona:jarvis",
+          "type": "agent",
+          "attrs": {
+            "name": "Jarvis"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:requirements",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:architecture",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:iteration-planning",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:detailed-design",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:design-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:implementation",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:code-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        },
+        {
+          "from": "pipeline:pipeline-clawgraph-v0100:unit-test",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedger"
+          }
+        }
+      ]
+    },
+    "devclawRun980": {
+      "nodes": [
+        {
+          "id": "pipeline:devclawRun980",
+          "type": "task",
+          "attrs": {
+            "name": "devclawRun980"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:build-compile",
+          "type": "task",
+          "attrs": {
+            "name": "build-compile",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:integration-test",
+          "type": "task",
+          "attrs": {
+            "name": "integration-test",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:security-scan",
+          "type": "task",
+          "attrs": {
+            "name": "security-scan",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:testing",
+          "type": "task",
+          "attrs": {
+            "name": "testing",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:e2e-scenarios",
+          "type": "task",
+          "attrs": {
+            "name": "e2e-scenarios",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:performance-test",
+          "type": "task",
+          "attrs": {
+            "name": "performance-test",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:acceptance",
+          "type": "task",
+          "attrs": {
+            "name": "acceptance",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:git-commit",
+          "type": "task",
+          "attrs": {
+            "name": "git-commit",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:release-approval",
+          "type": "task",
+          "attrs": {
+            "name": "release-approval",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:github-release",
+          "type": "task",
+          "attrs": {
+            "name": "github-release",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "pipeline:devclawRun980:npm-publish",
+          "type": "task",
+          "attrs": {
+            "name": "npm-publish",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:friday",
+          "type": "agent",
+          "attrs": {
+            "name": "Friday"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:jarvis",
+          "type": "agent",
+          "attrs": {
+            "name": "Jarvis"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:edith",
+          "type": "agent",
+          "attrs": {
+            "name": "Edith"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:peter",
+          "type": "agent",
+          "attrs": {
+            "name": "Peter"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:karen",
+          "type": "agent",
+          "attrs": {
+            "name": "Karen"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "pipeline:devclawRun980:requirements",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:architecture",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:iteration-planning",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:detailed-design",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:design-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:implementation",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:code-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:unit-test",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:build-compile",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:integration-test",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:security-scan",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:testing",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:e2e-scenarios",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:performance-test",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:acceptance",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:git-commit",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:release-approval",
+          "to": "persona:peter",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:github-release",
+          "to": "persona:karen",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        },
+        {
+          "from": "pipeline:devclawRun980:npm-publish",
+          "to": "persona:karen",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:devclawRun980"
+          }
+        }
+      ]
+    },
+    "executorLedgerDegraded": {
+      "nodes": [
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-clawgraph-v0100-degraded"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "pipeline:pipeline-clawgraph-v0100-degraded:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "fixture:executorLedgerDegraded"
+          }
+        }
+      ],
+      "edges": []
+    }
+  },
+  "ledger": {
+    "dump": {
+      "nodes": [
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-clawgraph-v090",
+            "status": "in_progress"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:PLAN",
+          "type": "task",
+          "attrs": {
+            "name": "PLAN",
+            "status": "in_progress"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:CODE",
+          "type": "task",
+          "attrs": {
+            "name": "CODE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:BUILD",
+          "type": "task",
+          "attrs": {
+            "name": "BUILD",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:TEST",
+          "type": "task",
+          "attrs": {
+            "name": "TEST",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:RELEASE",
+          "type": "task",
+          "attrs": {
+            "name": "RELEASE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:DEPLOY",
+          "type": "task",
+          "attrs": {
+            "name": "DEPLOY",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:OPERATE",
+          "type": "task",
+          "attrs": {
+            "name": "OPERATE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:OBSERVE",
+          "type": "task",
+          "attrs": {
+            "name": "OBSERVE",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090:GOVERN",
+          "type": "task",
+          "attrs": {
+            "name": "GOVERN",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageSnapshot"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full",
+          "type": "task",
+          "attrs": {
+            "name": "e2e-full"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:testing",
+          "type": "task",
+          "attrs": {
+            "name": "testing"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:e2e-scenarios",
+          "type": "task",
+          "attrs": {
+            "name": "e2e-scenarios"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:performance-test",
+          "type": "task",
+          "attrs": {
+            "name": "performance-test"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:acceptance",
+          "type": "task",
+          "attrs": {
+            "name": "acceptance"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:substageChain:pipeline:e2e-full:git-commit",
+          "type": "task",
+          "attrs": {
+            "name": "git-commit"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "id": "run:stageHistory:pipeline:pipeline-20260810-rc20",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-20260810-rc20"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageHistory"
+          }
+        },
+        {
+          "id": "run:stageHistory:pipeline:pipeline-20260810-rc20:PLAN",
+          "type": "task",
+          "attrs": {
+            "name": "PLAN"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageHistory"
+          }
+        },
+        {
+          "id": "run:stageHistory:pipeline:pipeline-20260810-rc20:CODE",
+          "type": "task",
+          "attrs": {
+            "name": "CODE"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageHistory"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-clawgraph-v0100"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "persona:friday",
+          "type": "agent",
+          "attrs": {
+            "name": "Friday"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "persona:jarvis",
+          "type": "agent",
+          "attrs": {
+            "name": "Jarvis"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980",
+          "type": "task",
+          "attrs": {
+            "name": "devclawRun980"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:build-compile",
+          "type": "task",
+          "attrs": {
+            "name": "build-compile",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:integration-test",
+          "type": "task",
+          "attrs": {
+            "name": "integration-test",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:security-scan",
+          "type": "task",
+          "attrs": {
+            "name": "security-scan",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:testing",
+          "type": "task",
+          "attrs": {
+            "name": "testing",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:e2e-scenarios",
+          "type": "task",
+          "attrs": {
+            "name": "e2e-scenarios",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:performance-test",
+          "type": "task",
+          "attrs": {
+            "name": "performance-test",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:acceptance",
+          "type": "task",
+          "attrs": {
+            "name": "acceptance",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:git-commit",
+          "type": "task",
+          "attrs": {
+            "name": "git-commit",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:release-approval",
+          "type": "task",
+          "attrs": {
+            "name": "release-approval",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:github-release",
+          "type": "task",
+          "attrs": {
+            "name": "github-release",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:devclawRun980:pipeline:devclawRun980:npm-publish",
+          "type": "task",
+          "attrs": {
+            "name": "npm-publish",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:edith",
+          "type": "agent",
+          "attrs": {
+            "name": "Edith"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:peter",
+          "type": "agent",
+          "attrs": {
+            "name": "Peter"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "persona:karen",
+          "type": "agent",
+          "attrs": {
+            "name": "Karen"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded",
+          "type": "task",
+          "attrs": {
+            "name": "pipeline-clawgraph-v0100-degraded"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:requirements",
+          "type": "task",
+          "attrs": {
+            "name": "requirements",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:architecture",
+          "type": "task",
+          "attrs": {
+            "name": "architecture",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:iteration-planning",
+          "type": "task",
+          "attrs": {
+            "name": "iteration-planning",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:detailed-design",
+          "type": "task",
+          "attrs": {
+            "name": "detailed-design",
+            "status": "completed"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:design-review",
+          "type": "task",
+          "attrs": {
+            "name": "design-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:implementation",
+          "type": "task",
+          "attrs": {
+            "name": "implementation",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:code-review",
+          "type": "task",
+          "attrs": {
+            "name": "code-review",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        },
+        {
+          "id": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded:unit-test",
+          "type": "task",
+          "attrs": {
+            "name": "unit-test",
+            "status": "pending"
+          },
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "run:substageChain:pipeline:e2e-full:requirements",
+          "to": "run:substageChain:pipeline:e2e-full",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:architecture",
+          "to": "run:substageChain:pipeline:e2e-full:requirements",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:iteration-planning",
+          "to": "run:substageChain:pipeline:e2e-full:architecture",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:detailed-design",
+          "to": "run:substageChain:pipeline:e2e-full:iteration-planning",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:design-review",
+          "to": "run:substageChain:pipeline:e2e-full:detailed-design",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:implementation",
+          "to": "run:substageChain:pipeline:e2e-full:design-review",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:code-review",
+          "to": "run:substageChain:pipeline:e2e-full:implementation",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:unit-test",
+          "to": "run:substageChain:pipeline:e2e-full:code-review",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:testing",
+          "to": "run:substageChain:pipeline:e2e-full:unit-test",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:e2e-scenarios",
+          "to": "run:substageChain:pipeline:e2e-full:testing",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:performance-test",
+          "to": "run:substageChain:pipeline:e2e-full:e2e-scenarios",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:acceptance",
+          "to": "run:substageChain:pipeline:e2e-full:performance-test",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full:git-commit",
+          "to": "run:substageChain:pipeline:e2e-full:acceptance",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:stageHistory:pipeline:pipeline-20260810-rc20:PLAN",
+          "to": "run:stageHistory:pipeline:pipeline-20260810-rc20",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageHistory"
+          }
+        },
+        {
+          "from": "run:stageHistory:pipeline:pipeline-20260810-rc20:CODE",
+          "to": "run:stageHistory:pipeline:pipeline-20260810-rc20:PLAN",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageHistory"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:requirements",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:architecture",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:iteration-planning",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:detailed-design",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:design-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:implementation",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:code-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100:unit-test",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:requirements",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:architecture",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:iteration-planning",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:detailed-design",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:design-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:implementation",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:code-review",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:unit-test",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:build-compile",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:integration-test",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:security-scan",
+          "to": "persona:jarvis",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:testing",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:e2e-scenarios",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:performance-test",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:acceptance",
+          "to": "persona:edith",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:git-commit",
+          "to": "persona:friday",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:release-approval",
+          "to": "persona:peter",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:github-release",
+          "to": "persona:karen",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980:npm-publish",
+          "to": "persona:karen",
+          "predicate": "assigned-to",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:substageChain:pipeline:e2e-full",
+          "to": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:substageChain"
+          }
+        },
+        {
+          "from": "run:stageHistory:pipeline:pipeline-20260810-rc20",
+          "to": "run:substageChain:pipeline:e2e-full",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:stageHistory"
+          }
+        },
+        {
+          "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100",
+          "to": "run:stageHistory:pipeline:pipeline-20260810-rc20",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedger"
+          }
+        },
+        {
+          "from": "run:devclawRun980:pipeline:devclawRun980",
+          "to": "run:executorLedger:pipeline:pipeline-clawgraph-v0100",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:devclawRun980"
+          }
+        },
+        {
+          "from": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded",
+          "to": "run:devclawRun980:pipeline:devclawRun980",
+          "predicate": "depends-on",
+          "status": "active",
+          "provenance": {
+            "actor": "role:run-import-adapter",
+            "action": "import",
+            "time": "2026-09-04T12:00:00.000Z",
+            "source": "devclaw-ledger:executorLedgerDegraded"
+          }
+        }
+      ]
+    },
+    "entries": [
+      {
+        "tag": "stageSnapshot",
+        "status": "imported",
+        "pipelineId": "pipeline-clawgraph-v090",
+        "shape": "stage-snapshot",
+        "counts": {
+          "nodesAdded": 10,
+          "nodesUpdated": 0,
+          "nodesSkipped": 0,
+          "edgesAdded": 0,
+          "edgesSkipped": 0,
+          "docsAdded": 0,
+          "docsSkipped": 0
+        },
+        "contentHash": {
+          "alg": "sha256",
+          "value": "41a007012e4772c815371d75720f881252be382bc6e2faca467dd7813bdd5571"
+        }
+      },
+      {
+        "tag": "substageChain",
+        "status": "imported",
+        "pipelineId": "e2e-full",
+        "shape": "substage-chain",
+        "counts": {
+          "nodesAdded": 14,
+          "nodesUpdated": 0,
+          "nodesSkipped": 0,
+          "edgesAdded": 14,
+          "edgesSkipped": 0,
+          "docsAdded": 0,
+          "docsSkipped": 0
+        },
+        "contentHash": {
+          "alg": "sha256",
+          "value": "167966d9180a87b2561793b619627401cf51294a740634abd2250caeb36ee975"
+        }
+      },
+      {
+        "tag": "stageHistory",
+        "status": "imported",
+        "pipelineId": "pipeline-20260810-rc20",
+        "shape": "stage-history",
+        "counts": {
+          "nodesAdded": 3,
+          "nodesUpdated": 0,
+          "nodesSkipped": 0,
+          "edgesAdded": 3,
+          "edgesSkipped": 0,
+          "docsAdded": 0,
+          "docsSkipped": 0
+        },
+        "contentHash": {
+          "alg": "sha256",
+          "value": "14ac7289f2326344790626b4310c7687d6cb7cd2acb62731772ce43c95c8491a"
+        }
+      },
+      {
+        "tag": "executorLedger",
+        "status": "imported",
+        "pipelineId": "pipeline-clawgraph-v0100",
+        "shape": "executor-ledger",
+        "counts": {
+          "nodesAdded": 11,
+          "nodesUpdated": 0,
+          "nodesSkipped": 0,
+          "edgesAdded": 9,
+          "edgesSkipped": 0,
+          "docsAdded": 0,
+          "docsSkipped": 0
+        },
+        "contentHash": {
+          "alg": "sha256",
+          "value": "83bc05633c7df7debadb9251b774f854a4d4fc602ffc1bf6d0dfb92903f55266"
+        }
+      },
+      {
+        "tag": "devclawRun980",
+        "status": "imported",
+        "pipelineId": "devclawRun980",
+        "shape": "executor-ledger",
+        "counts": {
+          "nodesAdded": 23,
+          "nodesUpdated": 0,
+          "nodesSkipped": 2,
+          "edgesAdded": 20,
+          "edgesSkipped": 0,
+          "docsAdded": 0,
+          "docsSkipped": 0
+        },
+        "contentHash": {
+          "alg": "sha256",
+          "value": "d901dbaa1a3bbde4ea1f10a388477efc55e6023b1d29669734f80fdb808f21bc"
+        }
+      },
+      {
+        "tag": "executorLedgerDegraded",
+        "status": "imported",
+        "pipelineId": "pipeline-clawgraph-v0100-degraded",
+        "shape": "executor-ledger",
+        "counts": {
+          "nodesAdded": 9,
+          "nodesUpdated": 0,
+          "nodesSkipped": 0,
+          "edgesAdded": 1,
+          "edgesSkipped": 0,
+          "docsAdded": 0,
+          "docsSkipped": 0
+        },
+        "contentHash": {
+          "alg": "sha256",
+          "value": "3feedb26705b84159aa55b5b7cf1647beaa45cf99e7379b3cbe635696db63e81"
+        }
+      }
+    ],
+    "totals": {
+      "entries": 6,
+      "imported": 6,
+      "unchanged": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "nodesAdded": 70,
+      "nodesUpdated": 0,
+      "edgesAdded": 47,
+      "docsAdded": 0,
+      "opsIssued": 117
+    },
+    "crossRunEdges": [
+      {
+        "from": "run:substageChain:pipeline:e2e-full",
+        "to": "run:stageSnapshot:pipeline:pipeline-clawgraph-v090",
+        "predicate": "depends-on",
+        "added": true
+      },
+      {
+        "from": "run:stageHistory:pipeline:pipeline-20260810-rc20",
+        "to": "run:substageChain:pipeline:e2e-full",
+        "predicate": "depends-on",
+        "added": true
+      },
+      {
+        "from": "run:executorLedger:pipeline:pipeline-clawgraph-v0100",
+        "to": "run:stageHistory:pipeline:pipeline-20260810-rc20",
+        "predicate": "depends-on",
+        "added": true
+      },
+      {
+        "from": "run:devclawRun980:pipeline:devclawRun980",
+        "to": "run:executorLedger:pipeline:pipeline-clawgraph-v0100",
+        "predicate": "depends-on",
+        "added": true
+      },
+      {
+        "from": "run:executorLedgerDegraded:pipeline:pipeline-clawgraph-v0100-degraded",
+        "to": "run:devclawRun980:pipeline:devclawRun980",
+        "predicate": "depends-on",
+        "added": true
+      }
+    ]
+  }
+}

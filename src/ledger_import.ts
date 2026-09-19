@@ -26,6 +26,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import type { Edge, EdgePredicate, Node, NodeId, Provenance } from "./model";
 import { edgeKey } from "./model";
@@ -263,11 +264,17 @@ function scanNamespaces(store: GraphStore): Map<string, NodeId[]> {
   return buckets;
 }
 
+// Implementation-period correction (v0.14; flagged in the receipt): design
+// §1.2 asserted "shallow == deep because values are all primitives" — the
+// v0.14 nested slots (lifecycle/acceptanceCost) falsify that premise, and a
+// `===` compare would emit a redundant update-node on every re-import. Deep
+// value equality restores the mandated idempotency (design §9 D group) and is
+// behavior-identical for the pre-v0.14 primitive attrs.
 function attrsEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
   const ka = Object.keys(a);
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;
-  return ka.every((k) => a[k] === b[k]);
+  return ka.every((k) => isDeepStrictEqual(a[k], b[k]));
 }
 
 /** Gate-doc slug: path separators and colons → `_` (id stays prefix-parseable), capped at GATE_DOC_SLUG_MAX. */

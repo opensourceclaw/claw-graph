@@ -30,6 +30,8 @@ export type {
   NodeType,
   PredicateDef,
   Provenance,
+  TaskAcceptanceCost,
+  TaskLifecycleStats,
   ValidationResult,
   ViewName,
 } from "./model";
