@@ -2,6 +2,25 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.14.0] — 2026-09-19
+
+### Added
+
+v0.14 是宿主回写字段位版（纯 additive：`task.attrs` 两个可选承载槽——schema 闭合维持、权限面零改动、既有测试零修改、旧语料逐字节级回归锁定）。为 devclaw 宿主回写面（`recordErrorPatternHit` 的 lifecycle 统计）与 run 级 acceptanceCost 预留承载位，接通 rc.3 回写实证与 claw-rsi rc.2 Evidence Interop 的上游依赖。设计权威 `docs/design/v0.14-detailed-design.md`（APPROVED，5 项裁决全采纳）；决策记录 `docs/adr/adr-003-host-writeback-slots.md`。
+
+- **`task.attrs.lifecycle`（可选）**：形状逐字对齐 claw-mem 7.8.0 `CardLifecycleStats`——`stableRuns?: number` / `backwardRetention?: number` / `pathAttribution?: string`（非负、无 null，缺席即缺键）。
+- **`task.attrs.acceptanceCost`（可选）**：形状逐字对齐 devclaw rc.3 ledger 面——`tokens?: number | null` / `wallClockMs?: number | null`（null = 显式「无来源」，never 0）。
+- **解析容忍读取（`parseDevclawRun`）**：run 记录顶层 `lifecycle` / `acceptanceCost` 两键，四个 recognized face 统一读取（unknown face 早退不读）；字段级过滤 + warning——坏字段丢弃、好字段保留（同块好坏并存亦成立）；块非对象（含 null）整块丢弃；空块保留；parse 只产出 schema 合规值，malformed 槽位永不进写路径。
+- **落点与写路径**：run root task 节点（固定键序 `{name, status?, lifecycle?, acceptanceCost?}`；事件节点不带）；权限面零 diff——既有 `run-import-add` / `run-import-update` 规则已覆盖（拒绝面不放宽，测试锁定）。
+- **形状源核对（设计期实测）**：rc.1 §5 两处字面按两仓实形更正——`backwardRetention` string→**number**（计数）；cost 字段补 **null**（`number | null`）。
+
+### Notes
+
+- graph 不解释槽位语义（ADR-002 原则延续）：不判 run 成败/质量/成本合理性，解释权在宿主（devclaw / claw-rsi）；cost 的 null 与 lifecycle 的缺席**双约定如实携带不归一化**。
+- lifecycle 尚无 run 记录 producer（claw-mem 卡通道为准）——槽位为预留承载，producer 接线与 devclaw fixture 锁 = 其仓后续任务书。
+- 向后兼容：旧 dump / 旧语料（含 v0.13 验收语料等价面）逐字节级回归（`tests/golden/ledger-fixtures-dump.json`，改动前捕获）。
+- `attrsEqual` 实现期勘误：嵌套槽位使设计 §1.2「浅等值=深等值」前提失效 → 改 `isDeepStrictEqual` 深比较（对既有原始类型数据零行为变化；详情见实现回执，待 code-review 追认）。
+
 ## [0.13.0] — 2026-09-12
 
 ### Added

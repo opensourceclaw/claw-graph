@@ -27,7 +27,7 @@
 //
 // Licensed under the Apache License, Version 2.0
 
-import type { Edge, Node, Provenance } from "./model";
+import type { Edge, Node, Provenance, TaskAcceptanceCost, TaskLifecycleStats } from "./model";
 import type { PermissionRule } from "./gate";
 
 export type RunShape =
@@ -62,6 +62,9 @@ export interface RunParseResult {
   errors: { reason: string }[];
   /** Run-level status when the raw record carries one (e.g. stage-snapshot "in_progress"). */
   runStatus?: string;
+  /** v0.14 host-writeback slots (run-level top-level raw keys; ADR-003): present only when carried. */
+  lifecycle?: TaskLifecycleStats;
+  acceptanceCost?: TaskAcceptanceCost;
 }
 
 // ── Fixtures: in-repo mirrors of real run records (E2: .devclaw is an
@@ -311,6 +314,85 @@ function shapeOf(raw: Record<string, unknown>): RunShape {
   return "unknown";
 }
 
+/**
+ * v0.14 host-writeback slots (design §2.4): tolerant FIELD-LEVEL read of the
+ * run-level top-level `lifecycle` / `acceptanceCost` raw keys. The parse layer
+ * only ever emits schema-conforming values — a malformed value is dropped with
+ * a warning (never thrown, never passed through), so a bad slot can never
+ * reach the write gate and roll an import batch back. A malformed block
+ * (non-object, incl. null) is dropped whole; fields inside are filtered
+ * individually; a block that exists but filters to `{}` is kept (faithful
+ * projection of a declared block, still schema-valid).
+ */
+function readHostSlots(
+  raw: Record<string, unknown>,
+  warnings: string[]
+): { lifecycle?: TaskLifecycleStats; acceptanceCost?: TaskAcceptanceCost } {
+  const out: { lifecycle?: TaskLifecycleStats; acceptanceCost?: TaskAcceptanceCost } = {};
+
+  const blockOf = (key: string): Record<string, unknown> | undefined => {
+    const value = raw[key];
+    if (value === undefined) return undefined;
+    if (!isRecord(value)) {
+      warnings.push(`dropped ${key} (not an object)`);
+      return undefined;
+    }
+    return value;
+  };
+  const countOf = (block: Record<string, unknown>, key: string, field: string): number | undefined => {
+    const value = block[field];
+    if (value === undefined) return undefined;
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+    warnings.push(`${key}.${field} dropped (invalid value)`);
+    return undefined;
+  };
+
+  const lifecycleBlock = blockOf("lifecycle");
+  if (lifecycleBlock) {
+    const lifecycle: TaskLifecycleStats = {};
+    const stableRuns = countOf(lifecycleBlock, "lifecycle", "stableRuns");
+    const backwardRetention = countOf(lifecycleBlock, "lifecycle", "backwardRetention");
+    if (stableRuns !== undefined) lifecycle.stableRuns = stableRuns;
+    if (backwardRetention !== undefined) lifecycle.backwardRetention = backwardRetention;
+    if (typeof lifecycleBlock.pathAttribution === "string") {
+      lifecycle.pathAttribution = lifecycleBlock.pathAttribution;
+    } else if (lifecycleBlock.pathAttribution !== undefined) {
+      warnings.push("lifecycle.pathAttribution dropped (invalid value)");
+    }
+    for (const key of Object.keys(lifecycleBlock)) {
+      if (key !== "stableRuns" && key !== "backwardRetention" && key !== "pathAttribution") {
+        warnings.push(`lifecycle.${key} dropped (unknown key)`);
+      }
+    }
+    out.lifecycle = lifecycle;
+  }
+
+  const costBlock = blockOf("acceptanceCost");
+  if (costBlock) {
+    const acceptanceCost: TaskAcceptanceCost = {};
+    // number | null per the devclaw rc.3 contract: null = explicit "no source".
+    for (const field of ["tokens", "wallClockMs"] as const) {
+      const value = costBlock[field];
+      if (value === undefined) continue;
+      if (value === null) {
+        acceptanceCost[field] = null;
+      } else if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+        acceptanceCost[field] = value;
+      } else {
+        warnings.push(`acceptanceCost.${field} dropped (invalid value)`);
+      }
+    }
+    for (const key of Object.keys(costBlock)) {
+      if (key !== "tokens" && key !== "wallClockMs") {
+        warnings.push(`acceptanceCost.${key} dropped (unknown key)`);
+      }
+    }
+    out.acceptanceCost = acceptanceCost;
+  }
+
+  return out;
+}
+
 /** ms-epoch → ISO-8601; undefined (with warning) on any failure — never throws. */
 function epochToIso(v: unknown): string | undefined {
   if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) return undefined;
@@ -472,7 +554,17 @@ export function parseDevclawRun(raw: unknown): RunParseResult {
   }
 
   const runStatus = typeof raw.status === "string" ? raw.status : undefined;
-  return { ok: true, shape, pipelineId, events, warnings, errors, ...(runStatus ? { runStatus } : {}) };
+  const slots = readHostSlots(raw, warnings);
+  return {
+    ok: true,
+    shape,
+    pipelineId,
+    events,
+    warnings,
+    errors,
+    ...(runStatus ? { runStatus } : {}),
+    ...slots,
+  };
 }
 
 // ── Render: canonical events → governed writes (D2, D4) ─────────────────
@@ -532,7 +624,15 @@ export function generateRunWrites(
     {
       id: runRootId(parsed.pipelineId),
       type: "task",
-      attrs: { name: parsed.pipelineId, ...(parsed.runStatus ? { status: parsed.runStatus } : {}) },
+      // v0.14: run-level host-writeback slots ride the run root only (never
+      // event nodes); fixed key order keeps dumps stable. graph stores these,
+      // never interprets them (ADR-003).
+      attrs: {
+        name: parsed.pipelineId,
+        ...(parsed.runStatus ? { status: parsed.runStatus } : {}),
+        ...(parsed.lifecycle ? { lifecycle: parsed.lifecycle } : {}),
+        ...(parsed.acceptanceCost ? { acceptanceCost: parsed.acceptanceCost } : {}),
+      },
       provenance,
     },
   ];
