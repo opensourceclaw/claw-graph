@@ -55,6 +55,8 @@ export const EDGE_PREDICATES = [
   "derived-from",
   "evidenced-by",
   "recovery-frontier",
+  // v0.15 (ADR-004): run root → gate artifact; subject-first like assigned-to.
+  "gated-by",
 ] as const;
 export type EdgePredicate = (typeof EDGE_PREDICATES)[number];
 
@@ -94,7 +96,24 @@ export interface TaskAcceptanceCost {
   wallClockMs?: number | null;
 }
 
+/** v0.15 (ADR-004): closed gate verdict set. */
+export const GATE_VERDICTS = ["passed", "failed", "blocked", "pending"] as const;
+export type GateVerdict = (typeof GATE_VERDICTS)[number];
+
+/** v0.15 (ADR-004): where the verdict came from. */
+export type GateVerdictSource = "structured" | "markdown-normalized";
+
 const nonNegative = Type.Number({ minimum: 0 });
+const GateVerdictSchema = Type.Union([
+  Type.Literal("passed"),
+  Type.Literal("failed"),
+  Type.Literal("blocked"),
+  Type.Literal("pending"),
+]);
+const GateVerdictSourceSchema = Type.Union([
+  Type.Literal("structured"),
+  Type.Literal("markdown-normalized"),
+]);
 const TaskLifecycleStatsSchema = Type.Object(
   {
     stableRuns: Type.Optional(nonNegative),
@@ -138,6 +157,12 @@ export const NodeTypeSchemas = {
     {
       name: Type.String(),
       kind: Type.Optional(Type.String()),
+      // v0.15 (ADR-004): gate verdict slots. Absent = no reliable verdict
+      // (never fabricated); see adr-004 for the source hierarchy.
+      gate: Type.Optional(Type.String()),
+      verdict: Type.Optional(GateVerdictSchema),
+      verdictSource: Type.Optional(GateVerdictSourceSchema),
+      checkedAt: Type.Optional(Type.String()),
     },
     { additionalProperties: false }
   ),
@@ -177,6 +202,9 @@ export const PREDICATE_DEFS: Record<EdgePredicate, PredicateDef> = {
   "derived-from": { domainTypes: ["artifact"], rangeTypes: ["artifact"], view: "state" },
   "evidenced-by": { domainTypes: ["artifact"], rangeTypes: ["artifact"], view: "state" },
   "recovery-frontier": { domainTypes: ["artifact"], rangeTypes: ["artifact"], view: "state" }, // reserved
+  // v0.15 (ADR-004): a run root is gated by a gate artifact. Direction is
+  // subject-first (run → gate); queries traverse inEdges for gate → runs.
+  "gated-by": { domainTypes: ["task"], rangeTypes: ["artifact"], view: "state" },
 };
 
 /** Per-view predicate families, derived from PREDICATE_DEFS (single source of truth). */

@@ -11,6 +11,7 @@
 // ── Model (ADT + predicate registry + TypeBox schema) ───────────────────
 export {
   EDGE_PREDICATES,
+  GATE_VERDICTS,
   NODE_TYPES,
   NodeTypeSchemas,
   PREDICATE_DEFS,
@@ -25,6 +26,8 @@ export type {
   EdgePredicate,
   EdgeStatus,
   EdgeValidationContext,
+  GateVerdict,
+  GateVerdictSource,
   Node,
   NodeId,
   NodeType,
@@ -167,6 +170,7 @@ export type { RegressionEvidence } from "./evidence_bundle";
 export {
   GATE_DOC_KIND,
   GATE_DOC_SLUG_MAX,
+  GATE_EVENT_KIND,
   LEDGER_NAMESPACE_PREFIX,
   RAW_KEYS_LIMIT,
   SUPPORTED_SCAN_PATTERN,
@@ -180,6 +184,7 @@ export {
 export type {
   EntryReport,
   EntryStatus,
+  GateDocNodeKind,
   ImportRunLedgerOptions,
   LedgerEntry,
   LedgerGateDoc,
@@ -187,3 +192,21 @@ export type {
   LedgerNamespaceInfo,
   ScannedLedgerEntry,
 } from "./ledger_import";
+
+// ── v0.15: devclaw pipeline directory composition (ADR-004) ──────────────
+export {
+  GATE_DOC_PATTERN,
+  GATE_EVENT_RELPATH,
+  importDevclawPipeline,
+  normalizeVerdict,
+  normalizeVerdictText,
+  parseGateDocText,
+  scanDevclawPipeline,
+} from "./devclaw_pipeline_import";
+export type {
+  DevclawAttributionReport,
+  DevclawPipelineImportReport,
+  DevclawPipelineScan,
+  DevclawPipelineScanOptions,
+  GateEventV1,
+} from "./devclaw_pipeline_import";

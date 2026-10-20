@@ -81,7 +81,7 @@ describe("idempotency: structural diff (design §4.1)", () => {
     expect(second.totals.edgesAdded).toBe(0);
   });
 
-  it("keeps first-import counts self-consistent: opsIssued = nodesAdded + edgesAdded + docsAdded", () => {
+  it("keeps first-import counts self-consistent: opsIssued = nodes + edges + docs + gate edges", () => {
     const h = harness();
     const report = importRunLedger(
       h.store,
@@ -89,7 +89,12 @@ describe("idempotency: structural diff (design §4.1)", () => {
       [entry("rc9", DEVCLAW_RUN_FIXTURES.substageChain), entry("doc", DEVCLAW_RUN_FIXTURES.stageHistory, [{ name: "gate.md" }])],
       { time: FIXED_TIME }
     );
-    expect(report.totals.opsIssued).toBe(report.totals.nodesAdded + report.totals.edgesAdded + report.totals.docsAdded);
+    expect(report.totals.opsIssued).toBe(
+      report.totals.nodesAdded +
+        report.totals.edgesAdded +
+        report.totals.docsAdded +
+        (report.totals.gateEdgesAdded ?? 0)
+    );
   });
 
   it("contentHash is stable across injected times (time excluded) and reacts to status changes", () => {
