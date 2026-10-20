@@ -114,21 +114,23 @@ describe("validateEdge (typed Edge ADT)", () => {
 });
 
 describe("predicate registry (single source of truth)", () => {
-  it("registers all 14 MVP predicates", () => {
-    expect(EDGE_PREDICATES).toHaveLength(14);
-    expect(Object.keys(PREDICATE_DEFS)).toHaveLength(14);
+  it("registers all 15 MVP predicates (14 + v0.15 gated-by)", () => {
+    expect(EDGE_PREDICATES).toHaveLength(15);
+    expect(Object.keys(PREDICATE_DEFS)).toHaveLength(15);
   });
 
   it("derives VIEWS families from PREDICATE_DEFS without duplication or loss", () => {
     const flat = [...VIEWS.task, ...VIEWS.coordination, ...VIEWS.state].sort();
     expect(flat).toEqual([...EDGE_PREDICATES].sort());
-    expect(new Set(flat).size).toBe(14);
+    expect(new Set(flat).size).toBe(15);
     expect(VIEWS.task).toEqual(["depends-on", "parents", "parallel-to"]);
     expect(VIEWS.coordination).toEqual([
       "assigned-to", "delegates", "supervises", "verifies",
       "reports-to", "has-capability", "can-access",
     ]);
-    expect(VIEWS.state).toEqual(["produces", "derived-from", "evidenced-by", "recovery-frontier"]);
+    expect(VIEWS.state).toEqual([
+      "produces", "derived-from", "evidenced-by", "recovery-frontier", "gated-by",
+    ]);
   });
 
   it("maps predicates to views via viewOf", () => {

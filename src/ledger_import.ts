@@ -28,8 +28,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-import type { Edge, EdgePredicate, Node, NodeId, Provenance } from "./model";
-import { edgeKey } from "./model";
+import type { Edge, EdgePredicate, GateVerdict, GateVerdictSource, Node, NodeId, Provenance } from "./model";
+import { GATE_VERDICTS, edgeKey } from "./model";
 import { RUN_IMPORT_PRINCIPAL, generateRunWrites, parseDevclawRun } from "./run_import";
 import type { RunParseResult, RunShape } from "./run_import";
 import type { GraphStore } from "./store";
@@ -41,6 +41,8 @@ export const LEDGER_NAMESPACE_PREFIX = "run";
 /** Namespace segments must stay colon-free or the `run:<tag>:` prefix is unparseable. */
 export const TAG_PATTERN = /^[A-Za-z0-9._-]+$/;
 export const GATE_DOC_KIND = "gate-doc";
+/** Structured gate events without a matching markdown doc. */
+export const GATE_EVENT_KIND = "gate-event";
 export const GATE_DOC_SLUG_MAX = 128;
 export const RAW_KEYS_LIMIT = 20;
 /** Directory scan accepts the devclaw snapshot naming (`pipeline-state*.json`). */
@@ -59,11 +61,24 @@ export interface LedgerEntry {
   gateDocs?: LedgerGateDoc[];
 }
 
+export type GateDocNodeKind = "gate-doc" | "gate-event";
+
 export interface LedgerGateDoc {
   /** Doc name (e.g. "build-gate-v9.0.0-rc.8.md") — unique within the entry. */
   name: string;
   /** Source reference (path/URL/id) → provenance.source. */
   ref?: string;
+  /** v0.15 (ADR-004): canonical gate id, e.g. "build" / "plan-approval". */
+  gate?: string;
+  /** v0.15: verdict; requires verdictSource or it is dropped with a warning. */
+  verdict?: GateVerdict;
+  verdictSource?: GateVerdictSource;
+  /** ISO-8601; kept only when parseable. */
+  checkedAt?: string;
+  /** Default "gate-doc"; structured events without a matching doc use "gate-event". */
+  nodeKind?: GateDocNodeKind;
+  /** Required for nodeKind "gate-event": deterministic event id → node id. */
+  eventId?: string;
 }
 
 export interface ImportRunLedgerOptions {
@@ -100,6 +115,11 @@ export interface EntryReport {
     edgesSkipped: number;
     docsAdded: number;
     docsSkipped: number;
+    /** v0.15: run root → gate artifact edges (counted separately from run
+     *  edges). Omitted entirely when the entry carries no gate docs, keeping
+     *  legacy reports byte-identical. */
+    gateEdgesAdded?: number;
+    gateEdgesSkipped?: number;
   };
   /** Parse warnings from this file (run_import warnings, passed through). */
   warnings: string[];
@@ -134,6 +154,8 @@ export interface LedgerImportReport {
     nodesUpdated: number;
     edgesAdded: number;
     docsAdded: number;
+    /** v0.15: omitted for legacy reports with no gate docs (byte-identical). */
+    gateEdgesAdded?: number;
     opsIssued: number;
   };
 }
@@ -286,6 +308,34 @@ function gateDocSlug(name: string): { slug: string; truncated: boolean } {
   };
 }
 
+/** v0.15: schema-conforming artifact attrs in fixed key order; invalid slots
+ *  are dropped with a warning (plan stage kills foreseeable errors). */
+function gateDocAttrs(
+  doc: LedgerGateDoc,
+  kind: GateDocNodeKind,
+  warnings: string[]
+): Record<string, unknown> {
+  const attrs: Record<string, unknown> = { name: doc.name, kind };
+  if (typeof doc.gate === "string" && doc.gate.trim().length > 0) attrs.gate = doc.gate.trim();
+  if (doc.verdict !== undefined) {
+    if (!(GATE_VERDICTS as readonly string[]).includes(doc.verdict)) {
+      warnings.push(`gate doc verdict dropped (out of enum): ${doc.name}`);
+    } else if (doc.verdictSource !== "structured" && doc.verdictSource !== "markdown-normalized") {
+      warnings.push(`gate doc verdict dropped (missing/invalid verdictSource): ${doc.name}`);
+    } else {
+      attrs.verdict = doc.verdict;
+      attrs.verdictSource = doc.verdictSource;
+    }
+  } else if (doc.verdictSource !== undefined) {
+    warnings.push(`gate doc verdictSource dropped (no verdict): ${doc.name}`);
+  }
+  if (doc.checkedAt !== undefined) {
+    if (Number.isFinite(Date.parse(doc.checkedAt))) attrs.checkedAt = doc.checkedAt;
+    else warnings.push(`gate doc checkedAt dropped (unparseable): ${doc.name}`);
+  }
+  return attrs;
+}
+
 interface EntryPlan {
   report: EntryReport;
   ops: PlannedWrite["ops"];
@@ -364,18 +414,33 @@ function planEntry(
   const rendered = generateRunWrites(parsed, { time, source });
   const namespaced = namespaceRunWrites(rendered, entry.tag);
 
-  // 6. gate docs → namespaced artifact nodes (nodes-only; duplicate slugs dedup with a warning)
+  // 6. gate docs → namespaced artifact nodes (v0.15: optional verdict attrs;
+  //    duplicate ids dedup with a warning). Verdicts are schema-validated here:
+  //    an unlabeled or out-of-enum verdict is dropped with a warning rather
+  //    than rolling the whole batch back at the write gate.
   const docNodes: Node[] = [];
   const seenSlugs = new Set<string>();
   for (const doc of entry.gateDocs ?? []) {
-    const { slug, truncated } = gateDocSlug(doc.name);
-    if (truncated) report.warnings.push(`gate doc slug truncated at ${GATE_DOC_SLUG_MAX} chars: ${doc.name}`);
+    const kind = doc.nodeKind === GATE_EVENT_KIND ? GATE_EVENT_KIND : GATE_DOC_KIND;
+    const idSource =
+      kind === GATE_EVENT_KIND
+        ? doc.eventId !== undefined && doc.eventId.length > 0
+          ? doc.eventId
+          : doc.name
+        : doc.name;
+    if (kind === GATE_EVENT_KIND && (doc.eventId === undefined || doc.eventId.length === 0)) {
+      report.warnings.push(`gate event without eventId uses its name as id: ${doc.name}`);
+    }
+    const { slug, truncated } = gateDocSlug(idSource);
+    if (truncated) report.warnings.push(`gate doc slug truncated at ${GATE_DOC_SLUG_MAX} chars: ${idSource}`);
     if (seenSlugs.has(slug)) {
       report.warnings.push(`duplicate gate doc name within entry, deduplicated: ${doc.name}`);
       continue;
     }
     seenSlugs.add(slug);
-    const id = `${LEDGER_NAMESPACE_PREFIX}:${entry.tag}:artifact:gate:${slug}`;
+    const id = `${LEDGER_NAMESPACE_PREFIX}:${entry.tag}:artifact:${
+      kind === GATE_EVENT_KIND ? GATE_EVENT_KIND : "gate"
+    }:${slug}`;
     const provenance: Provenance = {
       actor: RUN_IMPORT_PRINCIPAL,
       action: "import",
@@ -385,7 +450,7 @@ function planEntry(
     docNodes.push({
       id,
       type: "artifact",
-      attrs: { name: doc.name, kind: GATE_DOC_KIND },
+      attrs: gateDocAttrs(doc, kind, report.warnings),
       provenance,
     });
   }
@@ -393,7 +458,11 @@ function planEntry(
   // 7. structural diff against the store (and earlier batch entries) — decide ops
   //    Two passes: decide everything first, then commit to the batch bookkeeping,
   //    so a type clash marks the whole entry as error with zero partial planning.
-  const resolved: Array<{ op: PlannedNodeOp | { kind: "add-edge"; edge: Edge }; isDoc: boolean }> = [];
+  const resolved: Array<{
+    op: PlannedNodeOp | { kind: "add-edge"; edge: Edge };
+    isDoc: boolean;
+    gateEdge?: boolean;
+  }> = [];
   const allPlanned = [...namespaced.nodes, ...docNodes];
   const isDoc = new Map<NodeId, boolean>(docNodes.map((d) => [d.id, true]));
 
@@ -427,8 +496,28 @@ function planEntry(
     resolved.push({ op: { kind: "add-edge", edge }, isDoc: false });
   }
 
+  // 7b. v0.15 (ADR-004): one `gated-by` edge per planned gate artifact:
+  //     run root → gate artifact. Only successful parses reach here, so the
+  //     run root is always planned in this entry.
+  const runRootId = `${LEDGER_NAMESPACE_PREFIX}:${entry.tag}:pipeline:${parsed.pipelineId}`;
+  for (const docNode of docNodes) {
+    const edge: Edge = {
+      from: runRootId,
+      to: docNode.id,
+      predicate: "gated-by",
+      status: "active",
+      provenance: docNode.provenance,
+    };
+    const key = edgeKey(edge.from, edge.to, edge.predicate);
+    if (acc.batchEdgeKeys.has(key) || acc.store.getEdge(edge.from, edge.to, edge.predicate) !== undefined) {
+      report.counts.gateEdgesSkipped = (report.counts.gateEdgesSkipped ?? 0) + 1;
+      continue;
+    }
+    resolved.push({ op: { kind: "add-edge", edge }, isDoc: false, gateEdge: true });
+  }
+
   // commit the plan to batch bookkeeping
-  for (const { op, isDoc: doc } of resolved) {
+  for (const { op, isDoc: doc, gateEdge } of resolved) {
     if (op.kind === "add-node") {
       acc.batchNodes.set(op.node.id, op.node);
       plannedNodeIds.add(op.node.id);
@@ -447,7 +536,8 @@ function planEntry(
       plannedHashNodes.push({ id: op.node.id, type: op.node.type, attrs: op.node.attrs });
     } else if (op.kind === "add-edge") {
       acc.batchEdgeKeys.add(edgeKey(op.edge.from, op.edge.to, op.edge.predicate));
-      report.counts.edgesAdded += 1;
+      if (gateEdge === true) report.counts.gateEdgesAdded = (report.counts.gateEdgesAdded ?? 0) + 1;
+      else report.counts.edgesAdded += 1;
       plannedHashEdges.push({ from: op.edge.from, to: op.edge.to, predicate: op.edge.predicate });
     }
     ops.push(op);
@@ -603,6 +693,10 @@ export function importRunLedger(
   const sum = (pick: (r: EntryReport) => number): number =>
     reportEntries.reduce((n, r) => n + pick(r), 0);
   const statusCount = (s: EntryStatus): number => reportEntries.filter((r) => r.status === s).length;
+  const gateEdgesAdded = sum((r) => r.counts.gateEdgesAdded ?? 0);
+  const hadGate = reportEntries.some(
+    (r) => r.counts.gateEdgesAdded !== undefined || r.counts.gateEdgesSkipped !== undefined
+  );
 
   return {
     dryRun,
@@ -619,6 +713,7 @@ export function importRunLedger(
       nodesUpdated: sum((r) => r.counts.nodesUpdated),
       edgesAdded: sum((r) => r.counts.edgesAdded),
       docsAdded: sum((r) => r.counts.docsAdded),
+      ...(hadGate ? { gateEdgesAdded } : {}),
       opsIssued,
     },
   };
