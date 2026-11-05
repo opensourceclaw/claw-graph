@@ -1,0 +1,1788 @@
+{
+  "nodes": [
+    {
+      "id": "run:v8.8.1:pipeline:pipeline-20260803-v881",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260803-v881",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v8.8.1"
+      }
+    },
+    {
+      "id": "run:v8.8.1:pipeline:pipeline-20260803-v881:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v8.8.1"
+      }
+    },
+    {
+      "id": "run:v8.8.1:artifact:gate:build-gate-v8.8.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v8.8.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v8.8.1.md"
+      }
+    },
+    {
+      "id": "run:v8.8.1:artifact:gate:code-review-gate-v8.8.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v8.8.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v8.8.1.md"
+      }
+    },
+    {
+      "id": "run:v8.8.1:artifact:gate:plan-approval-gate-v8.8.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v8.8.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v8.8.1.md"
+      }
+    },
+    {
+      "id": "run:v8.8.1:artifact:gate:release-gate-v8.8.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v8.8.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v8.8.1.md"
+      }
+    },
+    {
+      "id": "run:v8.8.1:artifact:gate:unit-test-gate-v8.8.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v8.8.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v8.8.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.1:pipeline:pipeline-20260803-v9.0.0-beta.1",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260803-v9.0.0-beta.1",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.1"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.1:pipeline:pipeline-20260803-v9.0.0-beta.1:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.1"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.1:artifact:gate:build-gate-v9.0.0-beta.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-beta.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-beta.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.1:artifact:gate:design-review-gate-v9.0.0-beta.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "design-review-gate-v9.0.0-beta.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/design-review-gate-v9.0.0-beta.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.1:artifact:gate:plan-approval-gate-v9.0.0-beta.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-beta.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-beta.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.1:artifact:gate:release-gate-v9.0.0-beta.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-beta.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-beta.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.1:artifact:gate:test-gate-v9.0.0-beta.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "test-gate-v9.0.0-beta.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/test-gate-v9.0.0-beta.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.2:pipeline:pipeline-20260803-v9.0.0-beta.2",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260803-v9.0.0-beta.2",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.2"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.2:pipeline:pipeline-20260803-v9.0.0-beta.2:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.2"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.2:artifact:gate:build-gate-v9.0.0-beta.2.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-beta.2.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-beta.2.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.2:artifact:gate:design-review-gate-v9.0.0-beta.2.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "design-review-gate-v9.0.0-beta.2.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/design-review-gate-v9.0.0-beta.2.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.2:artifact:gate:plan-approval-gate-v9.0.0-beta.2.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-beta.2.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-beta.2.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.2:artifact:gate:release-gate-v9.0.0-beta.2.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-beta.2.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-beta.2.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.2:artifact:gate:test-gate-v9.0.0-beta.2.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "test-gate-v9.0.0-beta.2.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/test-gate-v9.0.0-beta.2.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.3:pipeline:pipeline-20260803-v9.0.0-beta.3",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260803-v9.0.0-beta.3",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.3"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.3:pipeline:pipeline-20260803-v9.0.0-beta.3:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.3"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.3:artifact:gate:build-gate-v9.0.0-beta.3.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-beta.3.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-beta.3.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.3:artifact:gate:code-review-gate-v9.0.0-beta.3.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-beta.3.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-beta.3.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.3:artifact:gate:release-gate-v9.0.0-beta.3.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-beta.3.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-beta.3.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.3:artifact:gate:test-gate-v9.0.0-beta.3.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "test-gate-v9.0.0-beta.3.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/test-gate-v9.0.0-beta.3.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-beta.3:artifact:gate:unit-test-gate-v9.0.0-beta.3.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-beta.3.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-beta.3.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:pipeline:pipeline-20260803-v9.0.0-rc.1",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260803-v9.0.0-rc.1",
+        "status": "in_progress"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.1"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:pipeline:pipeline-20260803-v9.0.0-rc.1:PLAN",
+      "type": "task",
+      "attrs": {
+        "name": "PLAN",
+        "status": "in_progress"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.1"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:build-gate-v9.0.0-rc.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-rc.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-rc.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:build-gate-v9.0.0-rc.10.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-rc.10.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-rc.10.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:build-gate-v9.0.0-rc.11-phase45.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-rc.11-phase45.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-rc.11-phase45.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:build-gate-v9.0.0-rc.11.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-rc.11.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-rc.11.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:code-review-gate-v9.0.0-rc.10.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-rc.10.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-rc.10.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:code-review-gate-v9.0.0-rc.11-phase45.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-rc.11-phase45.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-rc.11-phase45.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:code-review-gate-v9.0.0-rc.11.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-rc.11.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-rc.11.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:design-review-gate-v9.0.0-rc.19.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "design-review-gate-v9.0.0-rc.19.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/design-review-gate-v9.0.0-rc.19.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:plan-approval-gate-v9.0.0-rc.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-rc.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-rc.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:plan-approval-gate-v9.0.0-rc.11.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-rc.11.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-rc.11.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:plan-approval-gate-v9.0.0-rc.12.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-rc.12.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-rc.12.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:release-gate-v9.0.0-rc.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:release-gate-v9.0.0-rc.10.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.10.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.10.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:release-gate-v9.0.0-rc.11.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.11.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.11.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:release-gate-v9.0.0-rc.12.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.12.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.12.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:test-gate-pipeline-20260803-v9.0.0-rc.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "test-gate-pipeline-20260803-v9.0.0-rc.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/test-gate-pipeline-20260803-v9.0.0-rc.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:test-gate-v9.0.0-rc.1.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "test-gate-v9.0.0-rc.1.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/test-gate-v9.0.0-rc.1.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:test-gate-v9.0.0-rc.11.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "test-gate-v9.0.0-rc.11.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/test-gate-v9.0.0-rc.11.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:unit-test-gate-v9.0.0-rc.10.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-rc.10.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-rc.10.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:unit-test-gate-v9.0.0-rc.11.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-rc.11.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-rc.11.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.1:artifact:gate:unit-test-gate-v9.0.0-rc.12.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-rc.12.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-rc.12.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.6:pipeline:pipeline-20260804-v900rc6",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260804-v900rc6",
+        "status": "in_progress"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.6"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.6:pipeline:pipeline-20260804-v900rc6:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "in_progress"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.6"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.6:artifact:gate:code-review-gate-v9.0.0-rc.6.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-rc.6.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-rc.6.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.6:artifact:gate:plan-approval-gate-v9.0.0-rc.6.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-rc.6.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-rc.6.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.6:artifact:gate:release-gate-v9.0.0-rc.6.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.6.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.6.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.6:artifact:gate:unit-test-gate-v9.0.0-rc.6.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-rc.6.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-rc.6.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.7:pipeline:pipeline-20260804-v900rc7",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260804-v900rc7",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.7"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.7:pipeline:pipeline-20260804-v900rc7:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.7"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.7:artifact:gate:code-review-gate-v9.0.0-rc.7.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-rc.7.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-rc.7.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.7:artifact:gate:design-review-gate-v9.0.0-rc.7.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "design-review-gate-v9.0.0-rc.7.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/design-review-gate-v9.0.0-rc.7.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.7:artifact:gate:plan-approval-gate-v9.0.0-rc.7.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-rc.7.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-rc.7.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.7:artifact:gate:release-gate-v9.0.0-rc.7.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.7.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.7.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.7:artifact:gate:unit-test-gate-v9.0.0-rc.7.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-rc.7.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-rc.7.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:pipeline:pipeline-20260804-v900rc8",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260804-v900rc8",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.8"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:pipeline:pipeline-20260804-v900rc8:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.8"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:artifact:gate:build-gate-v9.0.0-rc.8.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-rc.8.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-rc.8.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:artifact:gate:code-review-gate-v9.0.0-rc.8.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-rc.8.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-rc.8.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:artifact:gate:design-review-gate-v9.0.0-rc.8.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "design-review-gate-v9.0.0-rc.8.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/design-review-gate-v9.0.0-rc.8.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:artifact:gate:plan-approval-gate-v9.0.0-rc.8.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-rc.8.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-rc.8.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:artifact:gate:release-gate-v9.0.0-rc.8.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.8.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.8.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.8:artifact:gate:unit-test-gate-v9.0.0-rc.8.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-rc.8.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-rc.8.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:pipeline:pipeline-20260805-v900rc9",
+      "type": "task",
+      "attrs": {
+        "name": "pipeline-20260805-v900rc9",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.9"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:pipeline:pipeline-20260805-v900rc9:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.9"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:artifact:gate:build-gate-v9.0.0-rc.9.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "build-gate-v9.0.0-rc.9.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/build-gate-v9.0.0-rc.9.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:artifact:gate:code-review-gate-v9.0.0-rc.9.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "code-review-gate-v9.0.0-rc.9.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/code-review-gate-v9.0.0-rc.9.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:artifact:gate:design-review-gate-v9.0.0-rc.9.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "design-review-gate-v9.0.0-rc.9.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/design-review-gate-v9.0.0-rc.9.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:artifact:gate:plan-approval-gate-v9.0.0-rc.9.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "plan-approval-gate-v9.0.0-rc.9.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/plan-approval-gate-v9.0.0-rc.9.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:artifact:gate:release-gate-v9.0.0-rc.9.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "release-gate-v9.0.0-rc.9.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/release-gate-v9.0.0-rc.9.md"
+      }
+    },
+    {
+      "id": "run:v9.0.0-rc.9:artifact:gate:unit-test-gate-v9.0.0-rc.9.md",
+      "type": "artifact",
+      "attrs": {
+        "name": "unit-test-gate-v9.0.0-rc.9.md",
+        "kind": "gate-doc"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": ".devclaw/unit-test-gate-v9.0.0-rc.9.md"
+      }
+    },
+    {
+      "id": "run:v9.7.0:pipeline:devclaw-v10.2.1",
+      "type": "task",
+      "attrs": {
+        "name": "devclaw-v10.2.1"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.7.0"
+      }
+    },
+    {
+      "id": "run:v9.7.0:pipeline:devclaw-v10.2.1:git-commit",
+      "type": "task",
+      "attrs": {
+        "name": "git-commit",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.7.0"
+      }
+    },
+    {
+      "id": "run:v9.7.0:pipeline:devclaw-v10.2.1:release-approval",
+      "type": "task",
+      "attrs": {
+        "name": "release-approval",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.7.0"
+      }
+    },
+    {
+      "id": "run:v9.7.0:pipeline:devclaw-v10.2.1:github-release",
+      "type": "task",
+      "attrs": {
+        "name": "github-release",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.7.0"
+      }
+    },
+    {
+      "id": "run:v9.7.0:pipeline:devclaw-v10.2.1:npm-publish",
+      "type": "task",
+      "attrs": {
+        "name": "npm-publish",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.7.0"
+      }
+    },
+    {
+      "id": "run:v10.2.3:pipeline:devclaw-v10.2.3",
+      "type": "task",
+      "attrs": {
+        "name": "devclaw-v10.2.3"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.2.3"
+      }
+    },
+    {
+      "id": "run:v10.2.3:pipeline:devclaw-v10.2.3:git-commit",
+      "type": "task",
+      "attrs": {
+        "name": "git-commit",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.2.3"
+      }
+    },
+    {
+      "id": "run:v10.2.3:pipeline:devclaw-v10.2.3:release-approval",
+      "type": "task",
+      "attrs": {
+        "name": "release-approval",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.2.3"
+      }
+    },
+    {
+      "id": "run:v10.2.3:pipeline:devclaw-v10.2.3:github-release",
+      "type": "task",
+      "attrs": {
+        "name": "github-release",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.2.3"
+      }
+    },
+    {
+      "id": "run:v10.2.3:pipeline:devclaw-v10.2.3:npm-publish",
+      "type": "task",
+      "attrs": {
+        "name": "npm-publish",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.2.3"
+      }
+    },
+    {
+      "id": "run:v10.3.0:pipeline:devclaw-v10.3.0",
+      "type": "task",
+      "attrs": {
+        "name": "devclaw-v10.3.0"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.0"
+      }
+    },
+    {
+      "id": "run:v10.3.0:pipeline:devclaw-v10.3.0:git-commit",
+      "type": "task",
+      "attrs": {
+        "name": "git-commit",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.0"
+      }
+    },
+    {
+      "id": "run:v10.3.0:pipeline:devclaw-v10.3.0:release-approval",
+      "type": "task",
+      "attrs": {
+        "name": "release-approval",
+        "status": "approved"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.0"
+      }
+    },
+    {
+      "id": "run:v10.3.0:pipeline:devclaw-v10.3.0:github-release",
+      "type": "task",
+      "attrs": {
+        "name": "github-release",
+        "status": "pending"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.0"
+      }
+    },
+    {
+      "id": "run:v10.3.0:pipeline:devclaw-v10.3.0:npm-publish",
+      "type": "task",
+      "attrs": {
+        "name": "npm-publish",
+        "status": "pending"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.0"
+      }
+    },
+    {
+      "id": "run:v10.3.1:pipeline:devclaw-v10.3.1",
+      "type": "task",
+      "attrs": {
+        "name": "devclaw-v10.3.1"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.1"
+      }
+    },
+    {
+      "id": "run:v10.3.1:pipeline:devclaw-v10.3.1:PLAN",
+      "type": "task",
+      "attrs": {
+        "name": "PLAN",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.1"
+      }
+    },
+    {
+      "id": "run:v10.3.1:pipeline:devclaw-v10.3.1:CODE",
+      "type": "task",
+      "attrs": {
+        "name": "CODE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.1"
+      }
+    },
+    {
+      "id": "run:v10.3.1:pipeline:devclaw-v10.3.1:BUILD",
+      "type": "task",
+      "attrs": {
+        "name": "BUILD",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.1"
+      }
+    },
+    {
+      "id": "run:v10.3.1:pipeline:devclaw-v10.3.1:TEST",
+      "type": "task",
+      "attrs": {
+        "name": "TEST",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.1"
+      }
+    },
+    {
+      "id": "run:v10.3.1:pipeline:devclaw-v10.3.1:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.1"
+      }
+    },
+    {
+      "id": "run:v10.3.2:pipeline:devclaw-v10.3.1",
+      "type": "task",
+      "attrs": {
+        "name": "devclaw-v10.3.1"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.2"
+      }
+    },
+    {
+      "id": "run:v10.3.2:pipeline:devclaw-v10.3.1:PLAN",
+      "type": "task",
+      "attrs": {
+        "name": "PLAN",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.2"
+      }
+    },
+    {
+      "id": "run:v10.3.2:pipeline:devclaw-v10.3.1:CODE",
+      "type": "task",
+      "attrs": {
+        "name": "CODE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.2"
+      }
+    },
+    {
+      "id": "run:v10.3.2:pipeline:devclaw-v10.3.1:BUILD",
+      "type": "task",
+      "attrs": {
+        "name": "BUILD",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.2"
+      }
+    },
+    {
+      "id": "run:v10.3.2:pipeline:devclaw-v10.3.1:TEST",
+      "type": "task",
+      "attrs": {
+        "name": "TEST",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.2"
+      }
+    },
+    {
+      "id": "run:v10.3.2:pipeline:devclaw-v10.3.1:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.2"
+      }
+    },
+    {
+      "id": "run:v10.4.0:pipeline:devclaw-v10.3.1",
+      "type": "task",
+      "attrs": {
+        "name": "devclaw-v10.3.1"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.4.0"
+      }
+    },
+    {
+      "id": "run:v10.4.0:pipeline:devclaw-v10.3.1:PLAN",
+      "type": "task",
+      "attrs": {
+        "name": "PLAN",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.4.0"
+      }
+    },
+    {
+      "id": "run:v10.4.0:pipeline:devclaw-v10.3.1:CODE",
+      "type": "task",
+      "attrs": {
+        "name": "CODE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.4.0"
+      }
+    },
+    {
+      "id": "run:v10.4.0:pipeline:devclaw-v10.3.1:BUILD",
+      "type": "task",
+      "attrs": {
+        "name": "BUILD",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.4.0"
+      }
+    },
+    {
+      "id": "run:v10.4.0:pipeline:devclaw-v10.3.1:TEST",
+      "type": "task",
+      "attrs": {
+        "name": "TEST",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.4.0"
+      }
+    },
+    {
+      "id": "run:v10.4.0:pipeline:devclaw-v10.3.1:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE",
+        "status": "completed"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.4.0"
+      }
+    },
+    {
+      "id": "run:v10.5.0:pipeline:devclaw-v10.5.0",
+      "type": "task",
+      "attrs": {
+        "name": "devclaw-v10.5.0"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.5.0"
+      }
+    },
+    {
+      "id": "run:v10.5.0:pipeline:devclaw-v10.5.0:RELEASE",
+      "type": "task",
+      "attrs": {
+        "name": "RELEASE"
+      },
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.5.0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "run:v9.0.0-beta.1:pipeline:pipeline-20260803-v9.0.0-beta.1",
+      "to": "run:v8.8.1:pipeline:pipeline-20260803-v881",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.1"
+      }
+    },
+    {
+      "from": "run:v9.0.0-beta.2:pipeline:pipeline-20260803-v9.0.0-beta.2",
+      "to": "run:v9.0.0-beta.1:pipeline:pipeline-20260803-v9.0.0-beta.1",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.2"
+      }
+    },
+    {
+      "from": "run:v9.0.0-beta.3:pipeline:pipeline-20260803-v9.0.0-beta.3",
+      "to": "run:v9.0.0-beta.2:pipeline:pipeline-20260803-v9.0.0-beta.2",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-beta.3"
+      }
+    },
+    {
+      "from": "run:v9.0.0-rc.1:pipeline:pipeline-20260803-v9.0.0-rc.1",
+      "to": "run:v9.0.0-beta.3:pipeline:pipeline-20260803-v9.0.0-beta.3",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.1"
+      }
+    },
+    {
+      "from": "run:v9.0.0-rc.6:pipeline:pipeline-20260804-v900rc6",
+      "to": "run:v9.0.0-rc.1:pipeline:pipeline-20260803-v9.0.0-rc.1",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.6"
+      }
+    },
+    {
+      "from": "run:v9.0.0-rc.7:pipeline:pipeline-20260804-v900rc7",
+      "to": "run:v9.0.0-rc.6:pipeline:pipeline-20260804-v900rc6",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.7"
+      }
+    },
+    {
+      "from": "run:v9.0.0-rc.8:pipeline:pipeline-20260804-v900rc8",
+      "to": "run:v9.0.0-rc.7:pipeline:pipeline-20260804-v900rc7",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.8"
+      }
+    },
+    {
+      "from": "run:v9.0.0-rc.9:pipeline:pipeline-20260805-v900rc9",
+      "to": "run:v9.0.0-rc.8:pipeline:pipeline-20260804-v900rc8",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.0.0-rc.9"
+      }
+    },
+    {
+      "from": "run:v9.7.0:pipeline:devclaw-v10.2.1",
+      "to": "run:v9.0.0-rc.9:pipeline:pipeline-20260805-v900rc9",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v9.7.0"
+      }
+    },
+    {
+      "from": "run:v10.2.3:pipeline:devclaw-v10.2.3",
+      "to": "run:v9.7.0:pipeline:devclaw-v10.2.1",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.2.3"
+      }
+    },
+    {
+      "from": "run:v10.3.0:pipeline:devclaw-v10.3.0",
+      "to": "run:v10.2.3:pipeline:devclaw-v10.2.3",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.0"
+      }
+    },
+    {
+      "from": "run:v10.3.1:pipeline:devclaw-v10.3.1",
+      "to": "run:v10.3.0:pipeline:devclaw-v10.3.0",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.1"
+      }
+    },
+    {
+      "from": "run:v10.3.2:pipeline:devclaw-v10.3.1",
+      "to": "run:v10.3.1:pipeline:devclaw-v10.3.1",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.3.2"
+      }
+    },
+    {
+      "from": "run:v10.4.0:pipeline:devclaw-v10.3.1",
+      "to": "run:v10.3.2:pipeline:devclaw-v10.3.1",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.4.0"
+      }
+    },
+    {
+      "from": "run:v10.5.0:pipeline:devclaw-v10.5.0",
+      "to": "run:v10.4.0:pipeline:devclaw-v10.3.1",
+      "predicate": "depends-on",
+      "status": "active",
+      "provenance": {
+        "actor": "role:run-import-adapter",
+        "action": "import",
+        "time": "2026-10-20T00:00:00.000Z",
+        "source": "devclaw-spike:v10.5.0"
+      }
+    }
+  ]
+}

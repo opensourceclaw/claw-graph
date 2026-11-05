@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-10-19T16:42:30.636Z",
+  "input": "devclaw pipeline-state records (no trajectory source)",
+  "samples": 0,
+  "status": "insufficient-data",
+  "signals": [],
+  "note": "behavior drift needs task-run outcomes; devclaw records expose stages/gates, not run outcomes — baseline is explicitly empty, not zero-drift"
+}
