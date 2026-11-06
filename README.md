@@ -17,6 +17,16 @@ Conceptually grounded in *Graph Engineering in the Era of LLM Agents* (systems s
 (schema → permission → invariant → conflict check) before commit; evolution is evidence-driven,
 provenance-carrying, and reversible. The graph is a structured substrate — not a decision-maker.
 
+## Core Features
+
+- **One store, three coupled views** — task organization, agent coordination, and runtime state/lineage stay consistent in a single typed graph (14 predicates), not three divergent silos.
+- **Governed writes only** — every write passes the gate chain (schema → permission → invariant → conflict check), is atomic, and lands in the audit log (who/action/entity/when). Principals never come from tool parameters.
+- **Provenance & evidence trace** — `graph_trace` answers "where did this come from and who wrote it"; lineage walks follow `derived-from` / `evidenced-by` causal chains.
+- **Regression propagation** — cross-run suspect-chain walks with suspicion scoring and evidence-gap criteria, for fault localization across pipeline runs.
+- **Audit evidence packages** — rule-driven cross-checks rendered as self-hashing markdown + canonical JSON bundles, ready for release review.
+- **Dual plugin surfaces** — same 7-tool capability set exposed to OpenClaw agents (TypeBox schemas, startup activation) and pi agent hosts (`graphTools`, zero runtime host dependency).
+- **Pluggable backends** — in-memory by default; sqlite persistence via the optional `better-sqlite3` peer. No native module required to get started.
+
 ## Status
 
 - ✅ **0.13.0 — batch ledger import & multi-run namespaces** (2026-09-12). `importRunLedger` (batch parse → render → `run:<tag>:` namespace rewrite → structural diff → one governed transaction), idempotent re-import (in-place `update-node` with provenance preserved, orphans reported, archived edges never resurrected), cross-run `depends-on` chains from a caller-supplied `tagSequence` (regression propagation reaches predecessor runs on default predicates), per-entry failure reports that never block the batch, gate-doc artifact nodes (nodes-only), `scanLedgerDir` / `listLedgerNamespaces` helpers. The v0.9 parse/render layer stays frozen; ADR-002 records the decisions and the namespace-unaware consumer boundary. Purely additive.
@@ -31,15 +41,30 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 - ✅ **0.2.0 — governed store core** (2026-09-03). Graph model runtime with typed nodes/edges (14 predicates), one store three views, subgraph serialization, lineage walks, provenance-carrying writes, governed evolution gate (schema → permission → invariant → conflict), sqlite persistence + audit store (optional peer), public TS entry points (`src/index.ts`, `src/plugin.ts`, `src/sqlite_store.ts`, `pi_plugin/index.ts`).
 - ✅ **0.1.0 — scaffolded** (2026-09-03). Founding charter at `docs/plan/claw-graph-charter.md`.
 
-## Consumption
+## Installation
+
+### Prerequisites
+
+- **Node.js**: 20 or higher
+- **npm**: latest version
+- `better-sqlite3` (**optional**): only if you want sqlite persistence — the default memory backend has no native dependency
+
+### Quick Install (from source)
+
+```bash
+git clone https://github.com/opensourceclaw/claw-graph.git
+cd claw-graph
+npm install
+npm run build
+```
 
 ### As an OpenClaw plugin (agents get the 7 graph tools)
 
+**The plugin entry (`openclaw.plugin.json`) points at built output — run `npm run build` first. A bare git clone without a build cannot be loaded.**
+
 ```sh
-# build, then install the tarball into a profile (isolated runtime; zero pollution of other configs)
-npm run build
 npm pack
-openclaw --profile <name> plugins install claw-graph-0.8.0.tgz \
+openclaw --profile <name> plugins install claw-graph-<version>.tgz \
   --force --accept-capabilities
 ```
 
@@ -107,6 +132,19 @@ const { graphTools } = await import("claw-graph/pi"); // spread into your host's
   type-only).
 - **Registry tarballs do not ship `src/`** (narrowed `files` whitelist), so `./pi` is out of scope for
   registry consumers — this matches the claw-mem/claw-ctx family convention.
+
+### Verify Installation
+
+```bash
+# Run the test suite
+npm test
+
+# Check version
+node -p "require('./package.json').version"
+
+# Library smoke check (memory backend, no native deps needed)
+node -e "import('@opensourceclaw/claw-graph').then(m => console.log('exports:', Object.keys(m).length))"
+```
 
 ### Query & evolution APIs (v0.5, library-only)
 
