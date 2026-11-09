@@ -1,7 +1,6 @@
 # claw-graph
 
-Umbrella system-graph storage/runtime for **System Intelligence** — the claw-* graph foundation.
-
+Umbrella system-graph storage for agent.
 The 10th member of the `claw-*` family. Turns the implicit relations of multi-agent collaboration into
 **explicit, queryable, traceable, typed-edge, governed-evolving graph structures** across three coupled views:
 
