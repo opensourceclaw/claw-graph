@@ -27,16 +27,29 @@ interface FakeTool {
 }
 
 function makeApi() {
-  const tools: FakeTool[] = [];
+  const rawTools: FakeTool[] = [];
   const api = {
-    tools,
+    tools: rawTools,
     pluginConfig: {},
     config: { workspaceDir: undefined },
     logger: { info: () => {}, warn: () => {}, error: () => {} },
-    registerTool: (t: FakeTool) => tools.push(t),
+    registerTool: (t: FakeTool) => rawTools.push(t),
   };
   pluginEntry.register(api as never);
-  return { api, tools };
+  // The host requires the MCP envelope; the tests below want the payload. Every
+  // call still asserts the envelope, so shape drift fails on any tool invocation.
+  const tools: FakeTool[] = rawTools.map((t) => ({
+    ...t,
+    execute: async (callId: string, params: unknown) => {
+      const envelope = (await t.execute(callId, params)) as {
+        content?: Array<{ type?: string; text?: string }>;
+      };
+      expect(Array.isArray(envelope.content), `${t.name}.content must be an array`).toBe(true);
+      expect(envelope.content![0]?.type).toBe("text");
+      return JSON.parse(envelope.content![0]!.text!);
+    },
+  }));
+  return { api, tools, rawTools };
 }
 
 /** Seed a fresh graph via graph_write and return the tool map. */
@@ -85,6 +98,27 @@ describe("openclaw plugin entry (v0.3 SDK conformance)", () => {
 
   it("manifest activation.onStartup is set (independent pack-install path)", () => {
     expect(manifest.activation?.onStartup).toBe(true);
+  });
+
+  it("every registered tool returns the MCP content envelope (host marshalling contract)", async () => {
+    const { rawTools } = makeApi();
+    const calls: Record<string, unknown> = {
+      graph_write: { op: "add-node", id: "env-node", type: "task", attrs: {} },
+      graph_query_subgraph: { center: "env-node" },
+      graph_lineage_walk: { start: "env-node", direction: "forward" },
+      graph_audit_read: {},
+      graph_query_multi: { centers: ["env-node"] },
+      graph_community: {},
+      graph_trace: { kind: "node", id: "env-node" },
+    };
+    for (const tool of rawTools) {
+      const envelope = (await tool.execute("shape", calls[tool.name])) as {
+        content?: Array<{ type?: string; text?: string }>;
+      };
+      expect(Array.isArray(envelope.content), `${tool.name}.content`).toBe(true);
+      expect(envelope.content![0].type).toBe("text");
+      expect(() => JSON.parse(envelope.content![0].text!)).not.toThrow();
+    }
   });
 });
 
