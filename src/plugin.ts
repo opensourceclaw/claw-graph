@@ -34,6 +34,16 @@ import { InMemoryGraphStore } from "./store";
 import type { GraphStore } from "./store";
 import { SqliteGraphStore } from "./sqlite_store";
 
+/**
+ * OpenClaw 2026.11.5 validates every plugin tool result as MCP content blocks:
+ * `result.content` MUST be an array. A bare execute() return is dropped by the
+ * marshaller (the session sees `content: undefined`). Same contract as
+ * claw-mem's `toToolResult()`.
+ */
+function toToolResult(payload: unknown): { content: Array<{ type: "text"; text: string }> } {
+  return { content: [{ type: "text", text: JSON.stringify(payload ?? {}) }] };
+}
+
 export const PLUGIN_ID = "claw-graph";
 
 export interface ClawGraphPluginConfig {
@@ -253,7 +263,20 @@ export default definePluginEntry({
       return runtime;
     };
 
-    api.registerTool({
+    // Every tool result (success AND error paths) leaves through the MCP
+    // envelope; wrapping at registration keeps all seven handlers consistent.
+    const registerMarshalledTool = (tool: {
+      execute: (...args: any[]) => Promise<unknown>;
+      [key: string]: unknown;
+    }): void => {
+      const original = tool.execute.bind(tool);
+      api.registerTool({
+        ...tool,
+        execute: async (...args: any[]) => toToolResult(await original(...args)),
+      });
+    };
+
+    registerMarshalledTool({
       name: "graph_write",
       description: "Write into the system graph under the governed write gate (schema, permission, invariant, conflict checks; full rollback on violation). Ops: add-node/add-edge/update-node/update-edge. No deletion — retire edges via update-edge status=archived.",
       parameters: graphWriteParams,
@@ -308,7 +331,7 @@ export default definePluginEntry({
       },
     });
 
-    api.registerTool({
+    registerMarshalledTool({
       name: "graph_query_subgraph",
       description: "Serialize an undirected neighborhood (±hops) around a center node into deterministic triples, optionally filtered by predicates/view with a maxTokens budget.",
       parameters: subgraphParams,
@@ -330,7 +353,7 @@ export default definePluginEntry({
       },
     });
 
-    api.registerTool({
+    registerMarshalledTool({
       name: "graph_lineage_walk",
       description: "Walk forward or backward lineage from a start node along state/lineage predicates (produces/derived-from/evidenced-by), cycle-safe and depth-limited.",
       parameters: lineageParams,
@@ -348,7 +371,7 @@ export default definePluginEntry({
       },
     });
 
-    api.registerTool({
+    registerMarshalledTool({
       name: "graph_audit_read",
       description: "Read the append-only audit trail of governed writes (who/when/action/entity/before/after). Principals come from the plugin config, never from write payloads.",
       parameters: auditReadParams,
@@ -361,7 +384,7 @@ export default definePluginEntry({
       },
     });
 
-    api.registerTool({
+    registerMarshalledTool({
       name: "graph_query_multi",
       description:
         "Read-only: query subgraph sets around multiple center nodes at once — one block per center in query order (hop attribution stays per center), shared edges kept in every block, global maxTokens budget across the concatenated text. No writes.",
@@ -389,7 +412,7 @@ export default definePluginEntry({
       },
     });
 
-    api.registerTool({
+    registerMarshalledTool({
       name: "graph_community",
       description:
         "Read-only: list connected-component clusters over active typed edges (coarse community read — archived edges disconnect, directionality irrelevant, isolated nodes are size-1 components). No writes.",
@@ -408,7 +431,7 @@ export default definePluginEntry({
       },
     });
 
-    api.registerTool({
+    registerMarshalledTool({
       name: "graph_trace",
       description:
         "Evidence trace of one entity: its resident provenance (who created/imported it — updates never rewrite it) plus, with includeAudit, its full write history (every add/update incl. before/after). Pure read; an absent target returns found:false with a reason narrative, never throws.",
