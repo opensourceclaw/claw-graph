@@ -82,5 +82,8 @@
       "graph_community",
       "graph_trace"
     ]
+  },
+  "reload": {
+    "turnHandover": true
   }
 }
