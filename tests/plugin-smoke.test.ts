@@ -16,6 +16,7 @@ import { DEVCLAW_ROLE_MAP_SNAPSHOT } from "../src/role_map/devclaw-snapshot";
 
 const manifest = JSON.parse(readFileSync(join(process.cwd(), "openclaw.plugin.json"), "utf8")) as {
   activation?: { onStartup?: boolean };
+  reload?: { turnHandover?: boolean };
   contracts?: { tools?: string[] };
 };
 
@@ -98,6 +99,12 @@ describe("openclaw plugin entry (v0.3 SDK conformance)", () => {
 
   it("manifest activation.onStartup is set (independent pack-install path)", () => {
     expect(manifest.activation?.onStartup).toBe(true);
+  });
+
+  it("manifest opts into reload turn handover (OpenClaw 2026.11.5)", () => {
+    // Without reload.turnHandover a reload waits for/block active turns; the
+    // graph plugin is stateless across turns, so handover is safe.
+    expect(manifest.reload?.turnHandover).toBe(true);
   });
 
   it("every registered tool returns the MCP content envelope (host marshalling contract)", async () => {
