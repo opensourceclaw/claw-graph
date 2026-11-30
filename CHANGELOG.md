@@ -2,6 +2,13 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.16.0] — 2026-11-30
+
+### Added
+
+- `reload.turnHandover` — manifest opts into OpenClaw 2026.11.5 reload handover (#3)。
+- 首个 PR CI workflow（build + test，Node 24，actions v7），与家族其余仓库对齐 (#3)。
+
 ## [0.14.0] — 2026-09-19
 
 ### Added
