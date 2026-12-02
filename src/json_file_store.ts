@@ -1,4 +1,4 @@
-// claw-graph v0.16.0 — JSON file-backed GraphStore
+// claw-graph v0.17.0 — JSON file-backed GraphStore
 //
 // Zero third-party dependencies. Wraps InMemoryGraphStore (the reference
 // implementation) and persists a versioned snapshot after every successful

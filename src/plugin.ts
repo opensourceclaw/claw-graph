@@ -208,7 +208,7 @@ export function buildRuntime(
       principal,
     };
   }
-  // v0.16.0: JSON file backend — zero third-party dependencies.
+  // v0.17.0: JSON file backend — zero third-party dependencies.
   if (config.storage === "json") {
     // B6: with no workspaceDir there is nowhere sensible to put the snapshot,
     // so fail loudly instead of silently persisting into the cwd or falling

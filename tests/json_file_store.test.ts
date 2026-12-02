@@ -1,4 +1,4 @@
-// claw-graph v0.16.0 — JsonFileGraphStore tests
+// claw-graph v0.17.0 — JsonFileGraphStore tests
 //
 // Licensed under the Apache License, Version 2.0
 

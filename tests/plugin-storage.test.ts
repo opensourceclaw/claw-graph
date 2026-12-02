@@ -1,4 +1,4 @@
-// claw-graph v0.16.0 — plugin storage selection tests
+// claw-graph v0.17.0 — plugin storage selection tests
 //
 // Regression: `storage` parsing used a ternary (`sqlite ? sqlite : memory`)
 // that silently downgraded any other value — including "json" — to memory.
