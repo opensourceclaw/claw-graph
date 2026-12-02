@@ -41,6 +41,9 @@ export type {
 
 // ── Store (in-memory, undo-log transactions) ────────────────────────────
 export { DuplicateWriteError, InMemoryGraphStore } from "./store";
+// v0.16.0: zero-dependency file backend
+export { JsonFileGraphStore, JSON_STORE_FORMAT, JSON_STORE_VERSION } from "./json_file_store";
+export type { JsonFileGraphStoreOptions } from "./json_file_store";
 export type { EdgePatch, GraphReader, GraphStore, GraphTransaction, NodePatch } from "./store";
 
 // ── Governed write gate (schema → permission → invariant → conflict) ────
