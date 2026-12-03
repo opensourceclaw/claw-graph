@@ -18,6 +18,7 @@ import {
   GovernedWriteGate,
 } from "./gate";
 import type { PermissionRule } from "./gate";
+import { JsonFileGraphStore } from "./json_file_store";
 import { EDGE_PREDICATES, NODE_TYPES } from "./model";
 import type { Edge, EdgePredicate, Node, NodeId } from "./model";
 import type { EdgePatch } from "./store";
@@ -48,7 +49,9 @@ export const PLUGIN_ID = "claw-graph";
 
 export interface ClawGraphPluginConfig {
   /** "memory" (default) needs nothing; "sqlite" requires optional peer better-sqlite3. */
-  storage?: "memory" | "sqlite";
+  storage?: "memory" | "sqlite" | "json";
+  /** Snapshot path for `storage: "json"`; default `<workspaceDir>/.claw-graph/graph.json`. */
+  jsonPath?: string;
   /** sqlite db file path; default <workspaceDir>/.claw-graph/graph.db. */
   sqlitePath?: string;
   /** Write identity for gate/provenance/audit — never taken from tool params. */
@@ -173,7 +176,13 @@ interface GraphRuntime {
   principal: string;
 }
 
-function buildRuntime(config: ClawGraphPluginConfig, workspaceDir?: string): GraphRuntime {
+// Exported for tests: storage selection is otherwise only reachable through
+// register(), which needs a full plugin API.
+export function buildRuntime(
+  config: ClawGraphPluginConfig,
+  workspaceDir?: string,
+  logger?: { warn?: (message: string) => void },
+): GraphRuntime {
   const principal = config.defaultPrincipal ?? DEFAULT_PRINCIPAL;
   // Config rules run first so they can tighten; built-in base allows the
   // configured principal's governed add/update (schema/invariant/conflict
@@ -192,6 +201,32 @@ function buildRuntime(config: ClawGraphPluginConfig, workspaceDir?: string): Gra
     }
     const store = new SqliteGraphStore({ path: sqlitePath });
     const audit = new SqliteAuditStore(store.dbHandle());
+    return {
+      store,
+      audit,
+      gate: new GovernedWriteGate(store, new DefaultPermissionChecker(rules), DEFAULT_INVARIANTS, audit),
+      principal,
+    };
+  }
+  // v0.17.0: JSON file backend — zero third-party dependencies.
+  if (config.storage === "json") {
+    // B6: with no workspaceDir there is nowhere sensible to put the snapshot,
+    // so fail loudly instead of silently persisting into the cwd or falling
+    // back to memory (the caller asked for durability).
+    if (!workspaceDir && !config.jsonPath) {
+      throw new Error(
+        'claw-graph: storage "json" requires workspaceDir or an explicit jsonPath',
+      );
+    }
+    const jsonPath =
+      config.jsonPath ?? path.join(workspaceDir as string, ".claw-graph", "graph.json");
+    const store = new JsonFileGraphStore({
+      path: jsonPath,
+      onWarn: (message) => logger?.warn?.(message),
+    });
+    // Known limit: the JSON backend persists the GRAPH only. The audit store
+    // stays in memory (see README "Known limits").
+    const audit = new InMemoryAuditStore();
     return {
       store,
       audit,
@@ -248,8 +283,15 @@ export default definePluginEntry({
   register(api: any) {
     const pluginConfig = (api as { pluginConfig?: Record<string, unknown> }).pluginConfig ?? {};
     const config: ClawGraphPluginConfig = {
-      storage: pluginConfig.storage === "sqlite" ? "sqlite" : "memory",
+      // Explicit allow-list: an unrecognised value (including a typo like
+      // "jsonfile") must not silently degrade to memory, which would look like
+      // durable storage while losing everything on restart.
+      storage:
+        pluginConfig.storage === "sqlite" || pluginConfig.storage === "json"
+          ? pluginConfig.storage
+          : "memory",
       sqlitePath: typeof pluginConfig.sqlitePath === "string" ? pluginConfig.sqlitePath : undefined,
+      jsonPath: typeof pluginConfig.jsonPath === "string" ? pluginConfig.jsonPath : undefined,
       defaultPrincipal: typeof pluginConfig.defaultPrincipal === "string" ? pluginConfig.defaultPrincipal : undefined,
       permissionRules: Array.isArray(pluginConfig.permissionRules)
         ? (pluginConfig.permissionRules as PermissionRule[])
@@ -259,7 +301,7 @@ export default definePluginEntry({
     let runtime: GraphRuntime | undefined;
 
     const rt = (): GraphRuntime => {
-      if (!runtime) runtime = buildRuntime(config, workspaceDir);
+      if (!runtime) runtime = buildRuntime(config, workspaceDir, api.logger);
       return runtime;
     };
 
