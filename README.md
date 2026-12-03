@@ -76,7 +76,8 @@ openclaw --profile <name> plugins install claw-graph-<version>.tgz \
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `storage` | `"memory" \| "sqlite"` | `"memory"` | Graph backend. `sqlite` requires the optional peer `better-sqlite3` |
+| `storage` | `"memory" \| "sqlite" \| "json"` | `"memory"` | Graph backend. `sqlite` requires the optional peer `better-sqlite3`; `json` is a zero-dependency versioned snapshot |
+| `jsonPath` | `string` | `<workspaceDir>/.claw-graph/graph.json` | Snapshot file for `storage: "json"`. Required if `workspaceDir` is unavailable |
 | `sqlitePath` | `string` | `<workspaceDir>/.claw-graph/graph.db` | sqlite db file path (`:memory:` supported) |
 | `defaultPrincipal` | `string` | `"role:AgentUser"` | Write identity for the governed gate, provenance and audit — never taken from tool parameters |
 | `permissionRules` | `array` | `[]` | Extra rules evaluated in front of the built-in allow base (can tighten) |
@@ -437,3 +438,8 @@ Friday (Architect/plan-commit) · Jarvis (Code) · Edith (Test) · Karen (Releas
 ## License
 
 Apache-2.0
+
+## Known limits
+
+- **`storage: "json"` persists the graph only.** The audit trail keeps using the in-memory audit store, so `graph_audit_read` history is lost on restart in that mode. Use `storage: "sqlite"` when durable audit is required.
+- The JSON backend writes a whole-file snapshot on every commit (`tmp` + atomic rename). It is sized for the low thousands of nodes; beyond that, prefer `sqlite`.

@@ -2,6 +2,23 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.17.0] — 2026-12-02
+
+### Added
+
+- **`storage: "json"` — zero-dependency file backend.** New `JsonFileGraphStore` wraps `InMemoryGraphStore` and persists a versioned snapshot (`{format:"claw-graph-json", version:1, nodes, edges}`) at `<workspaceDir>/.claw-graph/graph.json` (overridable via `jsonPath`). No third-party storage dependency, no native build step.
+- **Commit ordering makes disk the gate.** `commit()` writes `tmp` → `rename` → then `inner.commit()`. A failed write rolls the transaction back and throws, so memory can never claim a write the disk did not keep.
+- **Corrupt/future snapshots are quarantined, not overwritten.** An unreadable file, unknown `format`, or unsupported `version` is moved to `<path>.corrupt-<timestamp>`, reported through the plugin logger, and the store starts empty.
+
+### Fixed
+
+- **`storage` parsing no longer silently degrades.** The previous ternary (`sqlite ? sqlite : memory`) turned any other value — including `"json"` — into `memory`, i.e. a durability request that silently lost data on restart. Storage is now an explicit allow-list.
+
+### Known limits
+
+- The JSON backend persists the **graph only**; the audit store remains in-memory in that mode (use `sqlite` when durable audit is required).
+- Whole-file snapshot per commit: sized for the low thousands of nodes.
+
 ## [0.16.0] — 2026-11-30
 
 ### Added
