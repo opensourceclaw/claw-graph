@@ -1,6 +1,6 @@
 # Changelog
 
-本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
+本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `release-notes/<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
 ## [0.17.0] — 2026-12-02
 
