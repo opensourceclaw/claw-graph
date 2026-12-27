@@ -37,7 +37,7 @@ provenance-carrying, and reversible. The graph is a structured substrate — not
 - ✅ **0.5.0 — query enhance + evolution lite** (2026-09-03). `querySubgraphs` multi-center sets (per-center attribution, report-level dedup), `findCommunities` active-edge connected components (coarse cluster read), `EvolutionStore` governed propositions (own channel, three-state, structurally no auto-apply). Purely additive library API.
 - ✅ **0.4.0 — pi agent plugin real** (2026-09-03). `graphTools: AgentTool[4]` for pi aggregation hosts via the `./pi` subpath — the same capability surface as the OpenClaw plugin's four tools, direct library calls (no bridge), zero host runtime dependency (type-only imports), write principal a module constant (`role:AgentUser`).
 - ✅ **0.3.0 — plugin-first** (2026-09-03). `openclaw` plugin entry (`definePluginEntry`, CJS→ESM SDK boundary), 4 governed agent tools with TypeBox parameter schemas (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`), manifest `activation.onStartup` + `contracts.tools`, verified end-to-end against a real `openclaw` runtime in a profile-isolated install.
-- ✅ **0.2.0 — governed store core** (2026-09-03). Graph model runtime with typed nodes/edges (14 predicates), one store three views, subgraph serialization, lineage walks, provenance-carrying writes, governed evolution gate (schema → permission → invariant → conflict), sqlite persistence + audit store (optional peer), public TS entry points (`src/index.ts`, `src/plugin.ts`, `src/sqlite_store.ts`, `pi_plugin/index.ts`).
+- ✅ **0.2.0 — governed store core** (2026-09-03). Graph model runtime with typed nodes/edges (14 predicates), one store three views, subgraph serialization, lineage walks, provenance-carrying writes, governed evolution gate (schema → permission → invariant → conflict), sqlite persistence + audit store (optional peer), public TS entry points (`src/index.ts`, `openclaw_plugin/index.ts`, `src/sqlite_store.ts`, `pi_plugin/index.ts`).
 - ✅ **0.1.0 — scaffolded** (2026-09-03). Founding charter at `docs/plan/claw-graph-charter.md`.
 
 ## Installation
@@ -108,7 +108,7 @@ import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLi
 ```
 
 - Memory backend needs no native module; `better-sqlite3` is an **optional peer** — install it only when you need sqlite persistence (`SqliteGraphStore` throws a hint-laden error if it is absent).
-- Runtime artifacts live in `dist/src/`; the pi agent runtime entry lives in `pi_plugin/` (the `./pi` subpath — next section).
+- Runtime artifacts live in `dist/src/` (library) and `dist/openclaw_plugin/` (plugin entry); the pi agent runtime entry lives in `pi_plugin/` (the `./pi` subpath — next section).
 
 ### As a pi agent plugin (matrix-pi style aggregation hosts)
 
