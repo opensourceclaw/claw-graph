@@ -44,7 +44,7 @@
     "better-sqlite3": "^12.11.1",
     "openclaw": "2026.9.2",
     "typescript": "^5.0.0",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "keywords": [
     "graph",
