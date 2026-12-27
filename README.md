@@ -1,8 +1,24 @@
 # claw-graph
 
-Umbrella system-graph storage for agent.
-The 10th member of the `claw-*` family. Turns the implicit relations of multi-agent collaboration into
-**explicit, queryable, traceable, typed-edge, governed-evolving graph structures** across three coupled views:
+<div align="center">
+
+**System Graph for Agent**
+
+*Explicit, queryable, governed-evolving graph storage for multi-agent collaboration*
+
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![Version](https://img.shields.io/badge/Version-0.17.0-blue.svg)](https://github.com/opensourceclaw/claw-graph/releases/tag/v0.17.0)
+[![CI](https://github.com/opensourceclaw/claw-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/opensourceclaw/claw-graph/actions/workflows/ci.yml)
+
+</div>
+
+---
+
+## Project Overview
+
+claw-graph is the **system graph** for Agent. It turns the implicit relations of multi-agent
+collaboration into **explicit, queryable, traceable, typed-edge, governed-evolving graph
+structures** across three coupled views:
 
 | View | Nodes represent | Edges encode |
 |---|---|---|
@@ -10,35 +26,61 @@ The 10th member of the `claw-*` family. Turns the implicit relations of multi-ag
 | **Agent Coordination Graph** | agents · roles · capabilities · tools | assignment · delegation · supervision · verification · reporting · capability access |
 | **Runtime State & Lineage Graph** | actual runtime states / artifacts / commits | causal lineage · dependency · provenance → fault localization & recovery |
 
-Conceptually grounded in *Graph Engineering in the Era of LLM Agents* (systems survey), Anthropic's knowledge-graph cookbook (shared-memory pattern), and Karpathy's agent-DAG lineage (AgentHub).
+Conceptually grounded in *Graph Engineering in the Era of LLM Agents* (systems survey), Anthropic's
+knowledge-graph cookbook (shared-memory pattern), and Karpathy's agent-DAG lineage (AgentHub).
 
-**Governance stance (inherited from devclaw):** shared-state updates pass a *governed update gate*
-(schema → permission → invariant → conflict check) before commit; evolution is evidence-driven,
-provenance-carrying, and reversible. The graph is a structured substrate — not a decision-maker.
+**Governance stance:** shared-state updates pass a *governed update gate* (schema → permission →
+invariant → conflict check) before commit; evolution is evidence-driven, provenance-carrying, and
+reversible. The graph is a structured substrate — not a decision-maker.
 
-## Core Features
+### Core Features
 
-- **One store, three coupled views** — task organization, agent coordination, and runtime state/lineage stay consistent in a single typed graph (14 predicates), not three divergent silos.
-- **Governed writes only** — every write passes the gate chain (schema → permission → invariant → conflict check), is atomic, and lands in the audit log (who/action/entity/when). Principals never come from tool parameters.
-- **Provenance & evidence trace** — `graph_trace` answers "where did this come from and who wrote it"; lineage walks follow `derived-from` / `evidenced-by` causal chains.
-- **Regression propagation** — cross-run suspect-chain walks with suspicion scoring and evidence-gap criteria, for fault localization across pipeline runs.
-- **Audit evidence packages** — rule-driven cross-checks rendered as self-hashing markdown + canonical JSON bundles, ready for release review.
-- **Dual plugin surfaces** — same 7-tool capability set exposed to OpenClaw agents (TypeBox schemas, startup activation) and pi agent hosts (`graphTools`, zero runtime host dependency).
-- **Pluggable backends** — in-memory by default; sqlite persistence via the optional `better-sqlite3` peer. No native module required to get started.
+| Feature | Description |
+|---------|-------------|
+| **One store, three coupled views** | Task organization, agent coordination, and runtime state/lineage stay consistent in a single typed graph (15 predicates), not three divergent silos |
+| **Governed writes only** | Every write passes the gate chain (schema → permission → invariant → conflict check), is atomic, and lands in the audit log (who / action / entity / when). Principals never come from tool parameters |
+| **Provenance & evidence trace** | `graph_trace` answers "where did this come from and who wrote it"; lineage walks follow `derived-from` / `evidenced-by` causal chains |
+| **Regression propagation** | Cross-run suspect-chain walks with suspicion scoring and evidence-gap criteria, for fault localization across pipeline runs |
+| **Audit evidence packages** | Rule-driven cross-checks rendered as self-hashing markdown + canonical JSON bundles, ready for release review |
+| **Dual plugin surfaces** | The same 7-tool capability set exposed to OpenClaw agents (TypeBox schemas, startup activation) and pi agent hosts (`graphTools`, zero runtime host dependency) |
+| **Pluggable backends** | In-memory by default; sqlite persistence via the optional `better-sqlite3` peer; `json` is a zero-dependency versioned snapshot. No native module required to get started |
 
-## Status
+### Why claw-graph?
 
-- ✅ **0.13.0 — batch ledger import & multi-run namespaces** (2026-09-12). `importRunLedger` (batch parse → render → `run:<tag>:` namespace rewrite → structural diff → one governed transaction), idempotent re-import (in-place `update-node` with provenance preserved, orphans reported, archived edges never resurrected), cross-run `depends-on` chains from a caller-supplied `tagSequence` (regression propagation reaches predecessor runs on default predicates), per-entry failure reports that never block the batch, gate-doc artifact nodes (nodes-only), `scanLedgerDir` / `listLedgerNamespaces` helpers. The v0.9 parse/render layer stays frozen; ADR-002 records the decisions and the namespace-unaware consumer boundary. Purely additive.
-- ✅ **0.12.0 — regression propagation view** (2026-09-09). `traceRegressionPropagation` (backward suspect-chain walk: injectable evidence-gap criteria, suspicion-scored, snowball-capped, provenance-carried) + `locateFirstDivergence` (caller-supplied reference run, registry-ordered substage alignment, three structural difference kinds) + optional `EvidenceBundle.regression?` (schemaVersion stays 1, v0.11 consumers unbroken). claw-rl single-hop equivalence locked. suspicionScore is RISK-flavored (higher = more suspicious) — never feed quality-score consumers without inversion. Purely additive.
-- ✅ **0.11.0 — audit evidence package** (2026-09-05). `collectPipelineEvidence` (graph aggregation + GitHub anchors + raw-mirror corroboration → self-hashing evidence bundle), rule-driven crossCheck (R1 release existence / R2 executor corroboration / R3 present-never-judge), two-layer markdown + canonical JSON renderers. Library-only: plugin surfaces and the model untouched. Purely additive.
-- ✅ **0.8.0 — evidence trace** (2026-09-04). `traceEvidence` (single-entity provenance + audit history), gated `includeProvenance` carry on subgraph/lineage reads (default off — output shape untouched), and `graph_trace` joins both agent surfaces (7 tools each). Purely additive.
-- ✅ **0.7.0 — governance bridging** (2026-09-04). Role-map **export adapter** (`generateRoleMapWrites` + `DEVCLAW_ROLE_MAP_SNAPSHOT` — devclaw personas/roles/stages import as governed C2 anchor nodes under `ROLE_MAP_PRINCIPAL`, re-import rejected not upserted) and claw-gov **matrix adapter** (`govPermissionChecker` — structural, duck-typed `GovMatrixLike`, zero claw-* imports, grep-guarded). Pure library addition: both surfaces (6 tools each) and the model untouched.
-- ✅ **0.6.0 — agent tooling** (2026-09-04). `graph_query_multi` (multi-center subgraph sets) and `graph_community` (connected-component clusters) join **both agent surfaces** — openclaw plugin 6 tools + pi `graphTools` 6, both appended read-only (five pure reads + one governed write); manifest `contracts.tools` 6. Purely additive; evolution propositions stay library-only.
-- ✅ **0.5.0 — query enhance + evolution lite** (2026-09-03). `querySubgraphs` multi-center sets (per-center attribution, report-level dedup), `findCommunities` active-edge connected components (coarse cluster read), `EvolutionStore` governed propositions (own channel, three-state, structurally no auto-apply). Purely additive library API.
-- ✅ **0.4.0 — pi agent plugin real** (2026-09-03). `graphTools: AgentTool[4]` for pi aggregation hosts via the `./pi` subpath — the same capability surface as the OpenClaw plugin's four tools, direct library calls (no bridge), zero host runtime dependency (type-only imports), write principal a module constant (`role:AgentUser`).
-- ✅ **0.3.0 — plugin-first** (2026-09-03). `openclaw` plugin entry (`definePluginEntry`, CJS→ESM SDK boundary), 4 governed agent tools with TypeBox parameter schemas (`graph_write` / `graph_query_subgraph` / `graph_lineage_walk` / `graph_audit_read`), manifest `activation.onStartup` + `contracts.tools`, verified end-to-end against a real `openclaw` runtime in a profile-isolated install.
-- ✅ **0.2.0 — governed store core** (2026-09-03). Graph model runtime with typed nodes/edges (14 predicates), one store three views, subgraph serialization, lineage walks, provenance-carrying writes, governed evolution gate (schema → permission → invariant → conflict), sqlite persistence + audit store (optional peer), public TS entry points (`src/index.ts`, `src/plugin.ts`, `src/sqlite_store.ts`, `pi_plugin/index.ts`).
-- ✅ **0.1.0 — scaffolded** (2026-09-03). Founding charter at `docs/plan/claw-graph-charter.md`.
+Agent stacks usually keep tasks, assignments, and artifacts in separate places, and the links
+between them live only in prompt text. claw-graph makes those links first-class:
+
+- **Structure without a database** — the default backend has no dependencies; sqlite is an optional peer; the json backend needs nothing at all
+- **Every write is accountable** — principal, provenance, and an audit trail are part of the write, not an afterthought
+- **One graph, three questions** — what depends on what, who is responsible for what, and where did this thing come from
+- **Agent-native surfaces** — OpenClaw plugin + pi agent plugin expose the same 7 tools
+- **Auditable by construction** — self-hashing evidence bundles, deterministic renderers, reproducible reads
+
+---
+
+## Milestones and Progress
+
+| Version | Date | Theme | Status |
+|---------|------|-------|--------|
+| v0.17.0 | 2026-12-02 | Zero-dependency JSON file backend | Current |
+| v0.16.0 | 2026-11-30 | `reload.turnHandover` + first PR CI workflow | |
+| v0.15.0 | 2026-10-20 | `gated-by` predicate + gate-event nodes + pipeline directory import | |
+| v0.14.0 | 2026-09-19 | Host-writeback slots (`task.attrs.lifecycle` / `acceptanceCost`) | |
+| v0.13.0 | 2026-09-12 | Batch ledger import & multi-run namespaces | |
+| v0.12.0 | 2026-09-09 | Regression propagation view | |
+| v0.11.0 | 2026-09-05 | Audit evidence package | |
+| v0.10.0 | 2026-09-05 | Executor attribution | |
+| v0.9.0 | 2026-09-04 | Run-record import | |
+| v0.8.0 | 2026-09-04 | Evidence trace | |
+| v0.7.0 | 2026-09-04 | Governance bridging (role-map + permission-matrix adapter) | |
+| v0.6.0 | 2026-09-04 | Agent tooling (`graph_query_multi` + `graph_community`) | |
+| v0.5.0 | 2026-09-03 | Query enhance + evolution lite | |
+| v0.4.0 | 2026-09-03 | Pi agent plugin | |
+| v0.3.0 | 2026-09-03 | Plugin-first (OpenClaw) | |
+| v0.2.0 | 2026-09-03 | Governed store core | |
+| v0.1.0 | 2026-09-03 | Scaffolded | |
+
+---
 
 ## Installation
 
@@ -146,7 +188,70 @@ node -p "require('./package.json').version"
 node -e "import('@opensourceclaw/claw-graph').then(m => console.log('exports:', Object.keys(m).length))"
 ```
 
-### Query & evolution APIs (v0.5, library-only)
+---
+
+## Architecture
+
+```
++----------------------------------------------------------------------------------+
+|                                    claw-graph                                    |
+|             one typed store · three coupled views · 15 typed predicates           |
++----------------------------------------------------------------------------------+
+|                                                                                  |
+|    Task Organization        Agent Coordination        Runtime State & Lineage   |
+|    ─────────────────        ──────────────────        ───────────────────────   |
+|    task nodes               agent · role nodes         artifact nodes             |
+|    depends-on               assigned-to               produces                   |
+|    parents                  delegates · supervises    derived-from               |
+|    parallel-to              verifies · reports-to     evidenced-by               |
+|                             has-capability            recovery-frontier          |
+|                             can-access                gated-by                   |
+|                                                                                  |
++----------------------------------------------------------------------------------+
+|  GovernedWriteGate:  schema → permission → invariant → conflict check            |
+|                      → atomic commit → audit trail (who / action / entity / when)|
++----------------------------------------------------------------------------------+
+|  Backends:  memory (default) · sqlite (optional peer) · json (zero-dependency)    |
++----------------------------------------------------------------------------------+
+```
+
+- **Node types**: `task`, `agent`, `artifact` — validated against per-type TypeBox schemas; unknown
+  attributes are rejected.
+- **Views**: `task`, `coordination`, `state` — a predicate-family facet over one store
+  (`VIEWS[view]` = the predicate set of that view).
+- **Typed edges**: 15 predicates. `gated-by` (v0.15) is `task → artifact`, state view — the run root
+  to its gate artifact.
+
+---
+
+## Usage
+
+### Basic API
+
+```ts
+import {
+  InMemoryGraphStore, InMemoryAuditStore, GovernedWriteGate, DefaultPermissionChecker,
+  DEFAULT_INVARIANTS, serializeSubgraph,
+} from "@opensourceclaw/claw-graph";
+
+const store = new InMemoryGraphStore();
+const audit = new InMemoryAuditStore();
+const rules = [{ id: "allow-agent", principal: "role:AgentUser", subject: "*", action: "*", allowed: true }];
+const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(rules), DEFAULT_INVARIANTS, audit);
+
+const g = gate.guarded({ principal: "role:AgentUser" });
+g.addNode({ id: "task-a", type: "task", attrs: { name: "task a" },
+            provenance: { actor: "role:AgentUser", action: "add", time: new Date().toISOString() } });
+g.addNode({ id: "task-b", type: "task", attrs: { name: "task b" },
+            provenance: { actor: "role:AgentUser", action: "add", time: new Date().toISOString() } });
+g.addEdge({ from: "task-a", to: "task-b", predicate: "depends-on", status: "active",
+            provenance: { actor: "role:AgentUser", action: "add", time: new Date().toISOString() } });
+g.commit();                                   // atomic tx + audit trail
+
+serializeSubgraph(store, { center: "task-a", hops: 1 }).text;
+```
+
+### Queries & evolution (v0.5, library-only)
 
 ```ts
 import { querySubgraphs, findCommunities, InMemoryEvolutionStore } from "@opensourceclaw/claw-graph";
@@ -185,7 +290,7 @@ evo.accept(p.id, { principal: "role:ArchitectAgent" });
 
 ### Role-map import adapter (v0.7)
 
-Devclaw's canonical role map (PERSONA_TO_ROLE / STAGE_TO_ROLE) imports into the graph as
+A canonical role map — personas → roles, stages → roles — imports into the graph as
 **C2 anchor nodes — the model is untouched** (no new NodeType): personas become `agent`
 nodes (`persona:friday` attrs `{name, role}`), roles become `agent` placeholders
 (`role:Architect`), stages become `artifact` anchors (`stage:PLAN` kind `"stage"`), and
@@ -193,10 +298,9 @@ nodes (`persona:friday` attrs `{name, role}`), roles become `agent` placeholders
 `persona:friday` sees the whole chain).
 
 ```ts
-import { generateRoleMapWrites, roleMapPermissionRules, ROLE_MAP_PRINCIPAL,
-         DEVCLAW_ROLE_MAP_SNAPSHOT } from "@opensourceclaw/claw-graph";
+import { generateRoleMapWrites, roleMapPermissionRules, ROLE_MAP_PRINCIPAL } from "@opensourceclaw/claw-graph";
 
-const { nodes, edges } = generateRoleMapWrites(DEVCLAW_ROLE_MAP_SNAPSHOT);
+const { nodes, edges } = generateRoleMapWrites(snapshot); // snapshot: { version, personas[], stageRoles[] }
 // governed import: role-map rules allow-list ROLE_MAP_PRINCIPAL only (default-deny for all others)
 const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(roleMapPermissionRules()), DEFAULT_INVARIANTS, audit);
 const g = gate.guarded({ principal: ROLE_MAP_PRINCIPAL }); // "role:graph-gov-adapter" — module constant
@@ -205,18 +309,16 @@ for (const e of edges) g.addEdge(e);
 g.commit(); // provenance: {actor: ROLE_MAP_PRINCIPAL, action: "import", source: snapshot.version}
 ```
 
-- **Snapshot refresh path**: `DEVCLAW_ROLE_MAP_SNAPSHOT` hand-mirrors
-  `devclaw/src/permissions/role.ts` (source version in the file header). When devclaw's
-  `role.ts` changes → refresh the fixture (`src/role_map/devclaw-snapshot.ts`) → run the
-  role-map smoke tests (fixture key assertions: 5 personas / 9 stages + value spot-checks).
-  The bundled fixture mirrors `v9.0.0-rc.25` (ADR-008); personas currently map to exactly
-  one role each (single-element `roles[]` — future multi-role needs a schema change).
+- **Snapshot contract**: `RoleMapSnapshot` = `{ version: string; personas: { id, name, roles[] }[]; stageRoles: { stage, role }[] }`.
+  A bundled snapshot fixture ships in `src/role_map/` (its `version` is written into
+  `provenance.source`); personas currently map to exactly one role each (single-element `roles[]` —
+  future multi-role needs a schema change).
 - **Re-import is NOT an upsert**: importing the same snapshot onto a graph that already
   holds it is rejected at the gate's conflict stage (`DuplicateWriteError`), leaving the
   first import intact. Refresh semantics = new snapshot → new graph (or document the
   conflict); deletions/sync are out of scope.
 
-### claw-gov gate integration (v0.7)
+### Permission-matrix gate integration (v0.7)
 
 `govPermissionChecker` plugs any claw-gov-style permission matrix into the write gate as its
 permission backend — **structurally, with zero claw-* imports** (`GovMatrixLike` is duck-typed;
@@ -243,10 +345,10 @@ a single checker, so the two styles are alternatives, not chained.
 which is **not** in the claw-gov AgentRole namespace (ArchitectAgent/CodeAgent/TestAgent/
 ProductOwner/Releaser/System). Under the default `roleFor` it exact-matches nothing and is
 safely denied. A host using the gov backend should write as a real AgentRole principal
-(`role:ArchitectAgent` …) or supply `opts.roleFor` to translate (e.g. devclaw canonical
-family: `Architect`/`Coder`…). Note the two lanes stay separate: role-map imports go through
-`roleMapPermissionRules` under `ROLE_MAP_PRINCIPAL`; the gov checker is a host-chosen
-alternative backend with its own default-deny closure.
+(`role:ArchitectAgent` …) or supply `opts.roleFor` to translate (e.g. `Architect` / `Coder` …).
+Note the two lanes stay separate: role-map imports go through `roleMapPermissionRules` under
+`ROLE_MAP_PRINCIPAL`; the gov checker is a host-chosen alternative backend with its own
+default-deny closure.
 
 ### Evidence trace (v0.8)
 
@@ -285,9 +387,9 @@ full.audit;                                    // seq-ascending entries: adds + 
   provenance. **Default off** — output rows stay byte-identical with the pre-v0.8 shape;
   text rendering is untouched.
 
-### Devclaw run-record import (v0.9 → v0.10)
+### Run-record import (v0.9 → v0.10)
 
-Real devclaw run records (schema-drifted across historical samples) import into the graph as
+Pipeline run records (schema-drifted across historical samples) import into the graph as
 **task progressions scoped to one pipeline run** — raw run JSON → tolerant parse → canonical
 task-view writes → governed commit. Four schema faces are supported (the first three
 below; the v0.10 executor-ledger face is described in the executor-attribution bullet):
@@ -303,11 +405,8 @@ missing `pipelineId` is the one hard error (`ok:false`). Degradations (bad trans
 unconvertible ms-epoch timestamps, missing gate booleans, unknown top-level keys) never throw.
 
 ```ts
-import { parseDevclawRun, generateRunWrites, runImportPermissionRules,
-         RUN_IMPORT_PRINCIPAL, DEVCLAW_RUN_FIXTURES } from "@opensourceclaw/claw-graph";
-
-const parsed = parseDevclawRun(rawRunJson);      // {ok, shape, events, warnings, ...}
-if (!parsed.ok) return;                          // missing pipelineId — skip the record
+// The tolerant parser, write generator, permission rules and fixture set are exported
+// from the package root (src/run_import.ts) — see src/index.ts for exact names.
 const { nodes, edges } = generateRunWrites(parsed); // provenance {actor, action: "import", time, source}
 const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(runImportPermissionRules()), DEFAULT_INVARIANTS, audit);
 const g = gate.guarded({ principal: RUN_IMPORT_PRINCIPAL }); // "role:run-import-adapter" — module constant
@@ -326,39 +425,26 @@ g.commit();                                      // single transaction; every wr
   `additionalProperties:false`) and are dropped tolerantly; stage-snapshot imports nodes only.
   Prove: `querySubgraphs view:task` from the run root sees the whole chain; `traceEvidence`
   on any event answers who imported it and from where.
-- **Executor attribution (v0.10)**: the `.devclaw` mirror's `subStages` ledger (devclaw v9.8.0
-  `SubStageOrchestrator` output — `{stage: {substage: {status, executor?, completedAt?}}}`) is
-  a fifth raw face. `executor` rides the canonical event as `RunEvent.executor` and renders as
-  one `assigned-to` coordination edge per executor-carrying event, pointing at the persona
-  agent node (`persona:<id>`). Personas are resolved through the merged
-  `{id → persona + display}` table — `test` maps to `persona:edith`, bridging the devclaw
-  executor namespace to the role-map persona namespace. Persona nodes are self-produced by a
-  single import (`opts.personaNodes`, default true, attrs `{name}` only — no role: no canonical
-  role source lives in a run record); combined repos import role-map first and run-import with
-  `personaNodes: false` (edges only) so role-map stays the persona authority — duplicate node
-  adds are conflicts, never upserts. An executor outside the table is warned at parse
-  (`unsupported executor <v>; coordination edge omitted`) and renders fail-closed: no node,
-  no edge.
+- **Executor attribution (v0.10)**: a `subStages` ledger (per-stage buckets of
+  `{status, executor?, completedAt?}`) is a fifth raw face. `executor` rides the canonical
+  event as `RunEvent.executor` and renders as one `assigned-to` coordination edge per
+  executor-carrying event, pointing at the persona agent node (`persona:<id>`). Personas are
+  resolved through a merged `{id → persona + display}` table. Persona nodes are self-produced
+  by a single import (`opts.personaNodes`, default true, attrs `{name}` only — no role: no
+  canonical role source lives in a run record); combined repos import role-map first and
+  run-import with `personaNodes: false` (edges only) so role-map stays the persona authority —
+  duplicate node adds are conflicts, never upserts. An executor outside the table is warned at
+  parse (`unsupported executor <v>; coordination edge omitted`) and renders fail-closed: no
+  node, no edge.
 - **Honest boundary (v0.10)**: `executor` is the **authorized** performer — the permission
   matrix's allowed executor per substage, not a runtime measurement of who actually ran the
-  step. devclaw's permissions hard-block non-authorized runs, so the record's executor is the
-  rule, not the observed fact; degraded ledger entries without an executor still import as
-  events (with a warning) and simply carry no coordination edge.
+  step. Degraded ledger entries without an executor still import as events (with a warning)
+  and simply carry no coordination edge.
 - **Coordination prove (v0.10)**: with role-map imported first in the same store,
-  `querySubgraphs view:"coordination" hops:2` centered on a ledger **event** node (the
-  executor-ledger face has no `depends-on` edges, so the run root is isolated — centers sit on
-  events) returns the task→persona `assigned-to` edge and the persona→role delegation edge
+  `querySubgraphs view:"coordination" hops:2` centered on a ledger **event** node returns the
+  task→persona `assigned-to` edge and the persona→role delegation edge
   (`persona:jarvis has-capability role:Coder`) in one view; `traceEvidence` on the event or
   its assigned-to edge answers who imported it, from where.
-- **L1b (outstanding, unchanged)**: commit artifacts and authorization provenance still aren't
-  carried by devclaw run records; the evidence-driven gap list lives in
-  `docs/design/claw-graph-v0.9-run-field-gap-report.md` and feeds the next devclaw
-  record-enhancement iteration, not this adapter. Full-drive `processesDir` imports keep the
-  v0.9 substage-chain behavior — the executor-consuming face is the `.devclaw` mirror file
-  (the v9.8.0 conditional-mirror output of the main chain).
-- **Fixture refresh**: `DEVCLAW_RUN_FIXTURES` embeds raw JSON mirrors of real run records
-  (`.devclaw` is overwritten per run — mirrors must be embedded copies). When a source file
-  drifts → re-copy the mirror + bump the "mirrored at" note in `src/run_import.ts`.
 
 ### Batch ledger import (v0.13)
 
@@ -392,6 +478,28 @@ report.totals;                                  // {imported, unchanged, unsuppo
 // store but absent from a re-imported file are reported as `orphans`.
 ```
 
+### Pipeline directory import (v0.15)
+
+A pipeline output directory — `pipeline-state*.json` snapshots plus optional gate documents —
+composes into one governed batch import: a directory scanner attributes gate documents to
+runs (an explicit caller mapping wins; otherwise exact tag boundaries, so `rc.1` never
+swallows `rc.10`), reads structured gate events when present, and hands everything to the
+v0.13 batch importer in a single transaction. Attribution is honest: docs without a single
+exact tag match are excluded and reported, and a run with no gate docs stays edge-free.
+
+- **`gated-by` predicate (ADR-004)**: `task → artifact`, state view. Direction is
+  subject-first (`run root -gated-by-> gate artifact`), matching `assigned-to`;
+  `inEdges(gate)` answers "which runs did this gate check?" with no query-engine change.
+- **Gate verdict slots on `artifact.attrs`**: optional `gate`, `verdict`
+  (`passed|failed|blocked|pending`), `verdictSource` (`structured|markdown-normalized`),
+  `checkedAt`. Unknown keys remain rejected; absent means "no reliable verdict", never
+  fabricated.
+- **Structured gate events v1**: append-only JSONL with
+  `schemaVersion/eventId/runId/pipelineId/gate/verdict/actor/timestamp` (optional
+  `actorRole`/`evidenceRef`/`decisionRaw`); malformed lines are skipped with warnings and
+  never interrupt the batch. Structured events override markdown; an event without a
+  matching doc creates a `kind: "gate-event"` node.
+
 ### Audit evidence package (v0.11)
 
 One call turns an imported run into a self-describing, cross-checked evidence bundle:
@@ -401,12 +509,12 @@ import { collectPipelineEvidence, serializeEvidenceMarkdown } from "@opensourcec
 import { githubHttpAnchors } from "@opensourceclaw/claw-graph"; // REST adapter (node 18+ fetch)
 
 const bundle = await collectPipelineEvidence(store, {
-  pipelineId: "devclawRun980",
+  pipelineId: "pipeline-980",
   audit,                            // gate's AuditStore → graph.auditSeq
-  repo: { owner: "opensourceclaw", name: "devclaw" },
-  releaseTag: "v9.8.0",             // triggers the GitHub reads
-  github: githubHttpAnchors({ owner: "opensourceclaw", repo: "devclaw", token: process.env.GITHUB_TOKEN }),
-  raw: devclawRunMirrorJson,        // optional corroboration face
+  repo: { owner: "opensourceclaw", name: "claw-graph" },
+  releaseTag: "v0.17.0",            // triggers the GitHub reads
+  github: githubHttpAnchors({ owner: "opensourceclaw", repo: "claw-graph", token: process.env.GITHUB_TOKEN }),
+  raw: runMirrorJson,               // optional corroboration face
   now: "2026-09-05T03:00:00.000Z",  // deterministic output
 });
 const { text, truncated } = serializeEvidenceMarkdown(bundle, { maxTokens: 2000 });
@@ -415,13 +523,12 @@ const { text, truncated } = serializeEvidenceMarkdown(bundle, { maxTokens: 2000 
 - **What the bundle answers**: the five evidence roles (design / implement / accept / approve /
   release), each with its registry-closing substage, executor + persona, raw-mirror
   `completedAt` (never synthesized from the graph — E2/E3 honesty), and graph/audit anchors.
-  Stage buckets and event order come from a **static registry snapshot** of devclaw v9.8.0
-  (27 substages, machine-parsed at tag `90b0b38c`; TEST carries 4 incl. `e2e-scenarios`).
+  Stage buckets and event order come from a **static registry snapshot** shipped with the
+  package (27 substages; TEST carries 4 incl. `e2e-scenarios`).
 - **crossCheck**: R1 owns the `github-release` event (tag exists on GitHub? completed×404 =
   `mismatch`, pending×404 = ok, adapter unreachable = `missing`); R2 corroborates the graph
   executor against the raw mirror (raw absent = `missing`, never a mismatch); R3 presents the
-  tag deref sha, never judges (claw-graph v0.10.0 derefs to `fb3d041` ≠ its release-bump
-  commit — reported, not "fixed"). Mismatches render as `!!! MISMATCH !!!`; nothing is ever
+  tag deref sha, never judges. Mismatches render as `!!! MISMATCH !!!`; nothing is ever
   rewritten — the graph is read-only to this package.
 - **Integrity**: `contentHash` = sha256 over the canonical JSON minus the hash field itself;
   same store + same `now` → byte-identical bundles and markdown. GitHub 404 means a *determined*
@@ -429,13 +536,114 @@ const { text, truncated } = serializeEvidenceMarkdown(bundle, { maxTokens: 2000 
   builds from the graph.
 - Renderers: `serializeEvidenceMarkdown` (executive summary + full appendix, maxTokens budget)
   and `serializeEvidenceJson` (canonical key order, no budget). Test fixtures embed real
-  GitHub response copies (2026-09-05) — the test suite runs zero-network.
+  GitHub response copies — the test suite runs zero-network.
+
+### Regression propagation view (v0.12)
+
+- **`traceRegressionPropagation`** — backward suspect-chain walk from a failing node over
+  `depends-on` (extensible to `derived-from`), with injectable evidence-gap criteria,
+  suspicion scoring (risk-flavored: higher = more suspicious — never feed quality-score
+  consumers without inversion), and snowball caps (`maxDepth` 3 / `maxCandidates` 16 /
+  `maxFanOut` 8, `truncated` flag).
+- **`locateFirstDivergence`** — caller-supplied reference run; no success judgement is ever
+  derived from the graph.
+- `EvidenceBundle.regression?` is optional (schemaVersion stays 1): the caller passes the
+  query result in — the bundle never runs a query by itself.
+
+---
+
+## Testing
+
+```bash
+# Run all tests
+npm test
+
+# Type check
+npm run typecheck
+
+# Lint
+npm run lint
+
+# Build for production
+npm run build
+```
+
+---
+
+## Contributing
+
+We welcome contributions from the community!
+
+### How to Contribute
+
+1. **Fork** the repository
+2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
+3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
+4. **Push** to the branch (`git push origin feature/amazing-feature`)
+5. **Open** a Pull Request
+
+### Community channels
+
+- **GitHub Issues**: Report bugs and request features
+- **Discussions**: Ask questions and share ideas
+
+### Development Setup
+
+```bash
+# Clone and setup
+git clone https://github.com/opensourceclaw/claw-graph.git
+cd claw-graph
+
+# Install dependencies
+npm install
+
+# Run development tests
+npm test
+
+# Build for production
+npm run build
+```
+
+---
 
 ## License
 
-Apache-2.0
+claw-graph is licensed under the **Apache License 2.0**.
+
+```
+Copyright 2026 OpenSourceClaw Contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+---
+
+## Support
+
+- **Issue Tracker**: [github.com/opensourceclaw/claw-graph/issues](https://github.com/opensourceclaw/claw-graph/issues)
+- **Discussions**: [github.com/opensourceclaw/claw-graph/discussions](https://github.com/opensourceclaw/claw-graph/discussions)
+
+---
 
 ## Known limits
 
 - **`storage: "json"` persists the graph only.** The audit trail keeps using the in-memory audit store, so `graph_audit_read` history is lost on restart in that mode. Use `storage: "sqlite"` when durable audit is required.
 - The JSON backend writes a whole-file snapshot on every commit (`tmp` + atomic rename). It is sized for the low thousands of nodes; beyond that, prefer `sqlite`.
+
+---
+
+<div align="center">
+
+Made with love by the OpenSourceClaw Community
+
+</div>
