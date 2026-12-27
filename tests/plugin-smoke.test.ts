@@ -9,7 +9,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { describe, expect, it } from "vitest";
-import pluginEntry from "../src/plugin";
+import pluginEntry from "../openclaw_plugin/index";
 import { graphTools } from "../pi_plugin/index";
 import { generateRoleMapWrites, ROLE_MAP_PRINCIPAL } from "../src/role_map/role-map";
 import { DEVCLAW_ROLE_MAP_SNAPSHOT } from "../src/role_map/devclaw-snapshot";
