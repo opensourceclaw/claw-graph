@@ -1,6 +1,6 @@
 # Changelog
 
-本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `release-notes/<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
+This repo follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) and [Semantic Versioning](https://semver.org/lang/zh-CN/). Release version text lives in `release-notes/<tag>.md` (an English per-version file, used as the GitHub Release body; one file per version, not cumulative).
 
 ## [0.17.0] — 2026-12-02
 
@@ -23,261 +23,261 @@
 
 ### Added
 
-- `reload.turnHandover` — manifest opts into OpenClaw 2026.11.5 reload handover (#3)。
-- 首个 PR CI workflow（build + test，Node 24，actions v7），与家族其余仓库对齐 (#3)。
+- `reload.turnHandover` — manifest opts into OpenClaw 2026.11.5 reload handover (#3).
+- First PR CI workflow (build + test, Node 24, actions v7), aligned with the rest of the family repos (#3).
 
 ## [0.14.0] — 2026-09-19
 
 ### Added
 
-v0.14 是宿主回写字段位版（纯 additive：`task.attrs` 两个可选承载槽——schema 闭合维持、权限面零改动、既有测试零修改、旧语料逐字节级回归锁定）。为 devclaw 宿主回写面（`recordErrorPatternHit` 的 lifecycle 统计）与 run 级 acceptanceCost 预留承载位，接通 rc.3 回写实证与 claw-rsi rc.2 Evidence Interop 的上游依赖。设计权威 `docs/design/v0.14-detailed-design.md`（APPROVED，5 项裁决全采纳）；决策记录 `docs/adr/adr-003-host-writeback-slots.md`。
+v0.14 is the host write-back field slot release (purely additive: two optional carrier slots on `task.attrs` — schema closure preserved, zero changes to the permission surface, zero modifications to existing tests, byte-level regression lock on the old corpus). It reserves carrier slots for the devclaw host write-back surface (`recordErrorPatternHit` lifecycle stats) and run-level acceptanceCost, wiring up the upstream dependencies of the rc.3 write-back evidence and claw-rsi rc.2 Evidence Interop. Design authority: `docs/design/v0.14-detailed-design.md` (APPROVED, all 5 rulings adopted); decision record: `docs/adr/adr-003-host-writeback-slots.md`.
 
-- **`task.attrs.lifecycle`（可选）**：形状逐字对齐 claw-mem 7.8.0 `CardLifecycleStats`——`stableRuns?: number` / `backwardRetention?: number` / `pathAttribution?: string`（非负、无 null，缺席即缺键）。
-- **`task.attrs.acceptanceCost`（可选）**：形状逐字对齐 devclaw rc.3 ledger 面——`tokens?: number | null` / `wallClockMs?: number | null`（null = 显式「无来源」，never 0）。
-- **解析容忍读取（`parseDevclawRun`）**：run 记录顶层 `lifecycle` / `acceptanceCost` 两键，四个 recognized face 统一读取（unknown face 早退不读）；字段级过滤 + warning——坏字段丢弃、好字段保留（同块好坏并存亦成立）；块非对象（含 null）整块丢弃；空块保留；parse 只产出 schema 合规值，malformed 槽位永不进写路径。
-- **落点与写路径**：run root task 节点（固定键序 `{name, status?, lifecycle?, acceptanceCost?}`；事件节点不带）；权限面零 diff——既有 `run-import-add` / `run-import-update` 规则已覆盖（拒绝面不放宽，测试锁定）。
-- **形状源核对（设计期实测）**：rc.1 §5 两处字面按两仓实形更正——`backwardRetention` string→**number**（计数）；cost 字段补 **null**（`number | null`）。
+- **`task.attrs.lifecycle` (optional)**: shape matches claw-mem 7.8.0 `CardLifecycleStats` verbatim — `stableRuns?: number` / `backwardRetention?: number` / `pathAttribution?: string` (non-negative, no null, absent means the key is absent).
+- **`task.attrs.acceptanceCost` (optional)**: shape matches the devclaw rc.3 ledger surface verbatim — `tokens?: number | null` / `wallClockMs?: number | null` (null = explicit "no source", never 0).
+- **Tolerant parse-on-read (`parseDevclawRun`)**: the two top-level keys `lifecycle` / `acceptanceCost` on run records are read uniformly across all four recognized faces (unknown faces exit early without reading); field-level filtering + warning — bad fields dropped, good fields kept (holds even when good and bad coexist in the same block); a non-object block (including null) is dropped wholesale; empty blocks are kept; parse only emits schema-compliant values, malformed slots never enter the write path.
+- **Landing site and write path**: the run root task node (fixed key order `{name, status?, lifecycle?, acceptanceCost?}`; event nodes do not carry it); zero diff on the permission surface — the existing `run-import-add` / `run-import-update` rules already cover it (the rejection surface is not loosened, locked by tests).
+- **Shape-source cross-check (measured during design)**: two literals in rc.1 §5 corrected against the actual shapes in both repos — `backwardRetention` string→**number** (a count); cost fields gain **null** (`number | null`).
 
 ### Notes
 
-- graph 不解释槽位语义（ADR-002 原则延续）：不判 run 成败/质量/成本合理性，解释权在宿主（devclaw / claw-rsi）；cost 的 null 与 lifecycle 的缺席**双约定如实携带不归一化**。
-- lifecycle 尚无 run 记录 producer（claw-mem 卡通道为准）——槽位为预留承载，producer 接线与 devclaw fixture 锁 = 其仓后续任务书。
-- 向后兼容：旧 dump / 旧语料（含 v0.13 验收语料等价面）逐字节级回归（`tests/golden/ledger-fixtures-dump.json`，改动前捕获）。
-- `attrsEqual` 实现期勘误：嵌套槽位使设计 §1.2「浅等值=深等值」前提失效 → 改 `isDeepStrictEqual` 深比较（对既有原始类型数据零行为变化；详情见实现回执，待 code-review 追认）。
+- graph does not interpret slot semantics (continuation of the ADR-002 principle): it does not judge run success/failure, quality, or cost reasonableness — interpretation belongs to the host (devclaw / claw-rsi); `cost` being null and `lifecycle` being absent are **two separate conventions carried faithfully without normalization**.
+- lifecycle has no run-record producer yet (the claw-mem channel is authoritative) — the slot is reserved capacity; wiring up the producer and locking the devclaw fixture = a follow-up task brief in that repo.
+- Backward compatibility: byte-level regression against old dumps / old corpora (including the equivalent surface of the v0.13 acceptance corpus) (`tests/golden/ledger-fixtures-dump.json`, captured before the change).
+- `attrsEqual` implementation-time erratum: nested slots invalidate the design §1.2 premise "shallow equality = deep equality" → switched to `isDeepStrictEqual` deep comparison (zero behavior change for existing primitive-typed data; details in the implementation receipt, pending code-review ratification).
 
 ## [0.13.0] — 2026-09-12
 
 ### Added
 
-v0.13 是批量 ledger 导入版（多 run 命名空间 + 幂等重导 + 透明失败清单）：把 devclaw 语料（逐版本 pipeline-state 快照）以批量、命名空间隔离、幂等的方式资产化入图。设计权威 `docs/design/v0.13-detailed-design.md`（APPROVED，7 项裁决全采纳，`docs/design-review-v013.md`）；决策记录 `docs/adr/adr-002-ledger-batch-import-namespace.md`。纯 additive——run_import parse/render（v0.9 冻结面）零改、既有测试零修改（唯一 additive 触点：`runImportPermissionRules()` 追加 update-node allow 规则）。
+v0.13 is the batch ledger import release (multi-run namespaces + idempotent re-import + transparent failure list): it turns devclaw corpora (per-version pipeline-state snapshots) into graph assets in a batched, namespace-isolated, idempotent way. Design authority: `docs/design/v0.13-detailed-design.md` (APPROVED, all 7 rulings adopted, `docs/design-review-v013.md`); decision record: `docs/adr/adr-002-ledger-batch-import-namespace.md`. Purely additive — zero changes to run_import parse/render (the v0.9 frozen surface), zero modifications to existing tests (the only additive touchpoint: `runImportPermissionRules()` gains an update-node allow rule).
 
-- **`importRunLedger(store, gate, entries, opts)`**（新模块 `src/ledger_import.ts`）：一次入图多 run；per-entry 报告（status / counts / warnings / errors / rawKeys / orphans / contentHash），解析失败、unknown face、tag 非法、批内 (tag, pipelineId) 重复、节点 type 冲突全部不阻塞整批；写阶段单事务原子批（plan 阶段前置全部可预见错误，写阶段异常整批回滚）。`dryRun` 纯 plan 零副作用。
-- **多 run 命名空间**：`namespaceRunWrites` 渲染后纯改写 pass——`run:<tag>:` 前缀加于 `pipeline:*` 节点 id 与边端点；`persona:*` 保持全局（agent 身份非 run 数据）；attrs 不动；输出新对象。tag 由调用方声明（禁 `:`），同名事件/文档跨 run 隔离并存。
-- **跨 run 版本边 = 复用 `depends-on`**（裁决 #2 B 案）：调用方 `tagSequence`（旧→新）+ 最近可导入前驱链（缺失 tag 桥接 + note）；`run:<新> depends-on run:<旧>`；`traceRegressionPropagation` 默认谓词直达跨 run——v0.12 §3.6 备案的跨 run 传播数据缺口闭合。
-- **幂等**：确定性 id + 结构化对比（缺失 add / attrs 同 skip / attrs 异 in-place `update-node`（provenance 保持原值、变更史在 audit before/after）/ type 异 entry error）；archived 边不复活；无删除，图有源无 → orphans 报告。`contentHash`（sha256，图可见投影、排除 provenance/time）为报告级指纹，不落图不参与判定。
-- **`scanLedgerDir` / `importRunLedgerFromDir` / `listLedgerNamespaces`**：目录扫描（`pipeline-state*.json`，tag = version 字段 ?? 文件名派生）、目录便利入口、命名空间只读目录（per-run 节点数 + run 根）。
-- **gate 文档节点（nodes-only，裁决 #6）**：`kind:"gate-doc"` artifact 节点、命名空间 id、provenance 承载调用方 ref；registry 无 task↔artifact 谓词，不发明连接。
-- **实仓 smoke**：`scripts/ledger-smoke.mjs`（只读 devclaw `.devclaw/` 与 `~/.openclaw/processes/`，零写入）——30 文件 / 16 run 全量导入、重导零写入、四例查询贯通（lineage 跨 run / 回归传播默认谓词跨 run / 单大连通分量 / 命名空间规模）。
+- **`importRunLedger(store, gate, entries, opts)`** (new module `src/ledger_import.ts`): imports multiple runs into the graph at once; per-entry report (status / counts / warnings / errors / rawKeys / orphans / contentHash); parse failures, unknown faces, illegal tags, duplicate (tag, pipelineId) within a batch, and node type conflicts never block the whole batch; the write phase is a single atomic transaction batch (all foreseeable errors surfaced up front in the plan phase; any exception in the write phase rolls back the entire batch). `dryRun` is pure planning with zero side effects.
+- **Multi-run namespaces**: `namespaceRunWrites` is a pure rewrite pass after rendering — a `run:<tag>:` prefix is added to `pipeline:*` node ids and edge endpoints; `persona:*` stays global (agent identity is not run data); attrs untouched; returns new objects. The tag is declared by the caller (`:` forbidden); same-named events/documents coexist isolated across runs.
+- **Cross-run version edges = reuse of `depends-on`** (ruling #2, option B): caller-supplied `tagSequence` (old→new) + nearest importable predecessor chain (bridging missing tags + note); `run:<new> depends-on run:<old>`; `traceRegressionPropagation`'s default predicate reaches across runs directly — closing the cross-run propagation data gap recorded in v0.12 §3.6.
+- **Idempotency**: deterministic ids + structural comparison (missing → add / same attrs → skip / differing attrs → in-place `update-node` (provenance keeps its original value, change history in audit before/after) / differing type → entry error); archived edges are not revived; no deletions — present in graph but absent from source → orphans report. `contentHash` (sha256, graph-visible projection, excluding provenance/time) is a report-level fingerprint; it is not stored in the graph and takes no part in decisions.
+- **`scanLedgerDir` / `importRunLedgerFromDir` / `listLedgerNamespaces`**: directory scanning (`pipeline-state*.json`, tag = version field ?? derived from filename), a directory convenience entry point, and a read-only namespace catalog (per-run node count + run root).
+- **gate document nodes (nodes-only, ruling #6)**: `kind:"gate-doc"` artifact nodes, namespaced ids, provenance carrying the caller's ref; the registry has no task↔artifact predicate, so no connections are invented.
+- **Real-repo smoke**: `scripts/ledger-smoke.mjs` (read-only over devclaw `.devclaw/` and `~/.openclaw/processes/`, zero writes) — full import of 30 files / 16 runs, zero writes on re-import, four end-to-end queries (cross-run lineage / cross-run regression propagation with the default predicate / a single large connected component / namespace sizes).
 
 ### Notes
 
-- unknown face（legacy schema）文件判 `unsupported`：不出占位 run 根（裁决 #7 诚实空语义），报告 rawKeys 诊断透明可见——实测 30 文件中 14 落此（detector 集冻结，恢复面列设计附录 A 留独立立项）。
-- `evidence_bundle` / `locateFirstDivergence` 命名空间不感知（`pipeline:<id>` 前缀构造），本版不改造（裁决 #4 冻结面）——边界声明见 ADR-002 附录。
+- Files with an unknown face (legacy schema) are judged `unsupported`: no placeholder run root is emitted (ruling #7, honest-empty semantics), and rawKeys diagnostics remain transparently visible in the report — in practice 14 of the 30 files fall here (the detector set is frozen; the recovery surface is listed in design appendix A and left as a separate project).
+- `evidence_bundle` / `locateFirstDivergence` are namespace-unaware (they construct `pipeline:<id>` prefixes) and are not reworked in this release (ruling #4, frozen surface) — see the ADR-002 appendix for the boundary declaration.
 
 ## [0.12.0] — 2026-09-09
 
 ### Added
 
-v0.12 是错误链追溯查询版（SWE-Milestone §5.5 机制 + HarnessEvolve 参照轨迹对照，引机制不引死数字）：回归传播视图「可疑链 backward walk + 可注入可疑判据 + 首分歧定位 + 证据包收纳」。纯 additive——run_import / queryLineage / evidence_bundle 既有语义零改，既有测试零修改，schemaVersion 保持 1（v0.11 证据包消费者零破坏）。
+v0.12 is the error-chain traceback query release (SWE-Milestone §5.5 mechanism + HarnessEvolve reference-trajectory comparison, citing mechanisms rather than hard numbers): regression propagation view "suspicious-chain backward walk + injectable suspicion criteria + first-divergence location + evidence bundle inclusion". Purely additive—zero changes to existing run_import / queryLineage / evidence_bundle semantics, zero modifications to existing tests, schemaVersion stays 1 (zero breakage for v0.11 evidence bundle consumers).
 
-- **`traceRegressionPropagation(g, opts)`**（新模块 `src/regression.ts`）：从失败节点沿 `depends-on`（可注入扩展 `derived-from`）backward walk，逐层跑可疑判据、按 suspicionScore 排序；默认判据四条全证据缺失型（no_evidence_anchor / completed_upstream / status_missing / executor_unassigned），整组可注入；防雪球 maxDepth 3 / maxCandidates 16 / maxFanOut 8（truncated 标记）；资源缺失降级不抛错（start-not-found / no-edges / candidate-cap），`assigned-to` 误入谓词抛 RangeError（裁决 #2 防呆）。**R3 语义方向**：suspicionScore 是风险分（高=更可疑），勿反转直填质量分消费方——两个导出面 JSDoc 硬警告 + 源码锁测试。
-- **`locateFirstDivergence(g, opts)`**（HarnessEvolve 首分歧模式）：调用方提供参照 run（参数名 referenceRunId——graph 永不判定成功）；substage 尾段按 27 项 registry 定义序对齐（注册名参照独有项落其位次，未注册名 trailing——裁决 #3）；三种结构差异判定 node-missing / status-differ / upstream-differ（上游集按尾段归一比较）；同构诚实返回 root: null。
-- **claw-rl 单跳等价兼容（硬性项）**：单跳 + rl 谓词下 nodes/edges 与 `queryLineage` 逐一相等，`AttributionRecord` 字段可推导（等价性测试锁定）——rl 升级多跳归因无 API 断裂。
-- **`EvidenceBundle.regression?`**（optional additive，schemaVersion 保持 1）：调用方传入查询结果（裁决 #4——bundle 永不自行跑查询）；字段缺席时 bundle 形状与 contentHash 路径与 v0.11 完全一致。
+- **`traceRegressionPropagation(g, opts)`** (new module `src/regression.ts`): backward walk from the failing node along `depends-on` (injectable extension `derived-from`), running suspicion criteria layer by layer and sorting by suspicionScore; the four default criteria are all evidence-absence types (no_evidence_anchor / completed_upstream / status_missing / executor_unassigned), the whole set injectable; anti-snowball maxDepth 3 / maxCandidates 16 / maxFanOut 8 (truncated flag); graceful degradation on missing resources without throwing (start-not-found / no-edges / candidate-cap), an `assigned-to` predicate mistakenly passed in throws RangeError (ruling #2 foolproofing). **R3 semantic direction**: suspicionScore is a risk score (high = more suspicious), do not invert it or feed it straight into quality-score consumers—hard warnings in the JSDoc of both export surfaces + source-lock tests.
+- **`locateFirstDivergence(g, opts)`** (HarnessEvolve first-divergence mode): the caller supplies the reference run (parameter name referenceRunId—the graph never judges success); substage trailing segments are aligned by the definition order of the 27-item registry (registered names unique to the reference land at their own positions, unregistered names go trailing—ruling #3); three kinds of structural difference verdicts node-missing / status-differ / upstream-differ (upstream sets compared after trailing-segment normalization); isomorphic runs honestly return root: null.
+- **claw-rl single-hop equivalence compatibility (hard requirement)**: under single-hop + rl predicates, nodes/edges equal `queryLineage` item by item, and `AttributionRecord` fields are derivable (locked by equivalence tests)—upgrading rl to multi-hop attribution causes no API breakage.
+- **`EvidenceBundle.regression?`** (optional additive, schemaVersion stays 1): the caller passes in the query result (ruling #4—the bundle never runs queries itself); when the field is absent, the bundle shape and contentHash path are exactly identical to v0.11.
 
 ## [0.11.0] — 2026-09-05
 
 ### Added
 
-v0.11 是 Audit Evidence Package 消费版:运行闭环的审计证据包「图聚合(gather) + 双源核对(crossCheck R1/R2/R3) + contentHash 自述 + 双层渲染」——合规集成方(银行/政务管道)调用即得可验证证据。纯 additive——store/gate/查询/导入路径零改,core 零新依赖(fetch = node 18+ 全局),零新 export 子路径,插件 7-tool 面不动。
+v0.11 is the Audit Evidence Package consumption release: audit evidence packages for the run closed loop "graph aggregation (gather) + dual-source cross-checking (crossCheck R1/R2/R3) + self-describing contentHash + two-layer rendering"—compliance integrators (banking/government pipelines) get verifiable evidence with a single call. Purely additive—zero changes to store/gate/query/import paths, zero new core dependencies (fetch = node 18+ global), zero new export subpaths, the plugin's 7-tool surface untouched.
 
-- **T2 图侧聚合 + registry 快照**(`src/evidence_bundle.ts`):27 项快照(源码实证纠正 review 勘误 26 项——TEST 4 含 e2e-scenarios,Peter 裁决 2026-09-05,见回执);`gatherRunEvidence` 前缀过滤 + registry 定义序(永不插入序)+ persona→executor 反查(test≡edith)+ importedAt=provenance.time / auditSeq=首条 add-node(缺 audit 注入降级)。E2/E3 诚实边界:completedAt 永不从图合成
-- **T3 GitHub 锚点适配器**(`src/github_anchors.ts`):`GithubAnchors` 注入接缝 + `githubHttpAnchors`(fetch 实现);404→undefined(确定缺席)vs 5xx/网络/不可解析→`GithubUnavailableError`;F2 真实响应副本(2026-09-05 gh api 实测)喂注入 fake 零网络;E5 偏差实测值锁定(devclaw v9.8.0→90b0b38c、claw-graph v0.10.0→fb3d041)
-- **T4 bundle 组装 + crossCheck + contentHash**:`collectPipelineEvidence(store, opts)` 聚合图 + raw mirror 旁证 + GitHub 锚点;R1 release 存在性(github-release 事件本体核查:completed×404=mismatch、pending×404=ok、adapter 不可达=missing 且**不被 R2 ok 抬升**)、R2 executor 双源比对(raw 缺=missing 从不判 mismatch)、R3 tag deref 呈现非判(E5 偏差如实呈现);anchors 仅挂 github-release/npm-publish;`contentHash` = sha256(canonical JSON 去自身字段);`opts.now` 确定性
-- **T5 渲染**(`src/evidence_render.ts`):双层 markdown(执行摘要五问表 + 全量锚点附录);`!!! MISMATCH !!!` 醒目标记(摘要与附录同标 + 摘要点名,首屏不藏);maxTokens chars/4 预算 + truncated 标志(serializeEvidenceText 惯例);`serializeEvidenceJson` canonical 键序无预算;F1+F2 ok 链 golden 逐字节锁(五问对上真实锚点)
-- README v0.11 段;设计文档勘误订正(registry 26→27 项含 e2e-scenarios、TEST 3→4、余 18→20 无 role)
+- **T2 graph-side aggregation + registry snapshot** (`src/evidence_bundle.ts`): 27-item snapshot (source-code verification corrects the review erratum of 26 items—TEST has 4 including e2e-scenarios, Peter's ruling 2026-09-05, see the receipt); `gatherRunEvidence` prefix filtering + registry definition order (never insertion order) + persona→executor reverse lookup (test≡edith) + importedAt=provenance.time / auditSeq=first add-node (graceful degradation when audit injection is missing). E2/E3 honest boundary: completedAt is never synthesized from the graph
+- **T3 GitHub anchor adapter** (`src/github_anchors.ts`): `GithubAnchors` injection seam + `githubHttpAnchors` (fetch implementation); 404→undefined (definite absence) vs 5xx/network/unparseable→`GithubUnavailableError`; F2 real response copies (measured via gh api on 2026-09-05) fed to an injected fake with zero network; E5 deviation measured values locked (devclaw v9.8.0→90b0b38c, claw-graph v0.10.0→fb3d041)
+- **T4 bundle assembly + crossCheck + contentHash**: `collectPipelineEvidence(store, opts)` aggregates graph + raw mirror corroboration + GitHub anchors; R1 release existence (checking the github-release event itself: completed×404=mismatch, pending×404=ok, adapter unreachable=missing and **not promoted by an R2 ok**), R2 executor dual-source comparison (raw missing=missing, never judged mismatch), R3 tag deref presented without judgment (E5 deviations reported faithfully); anchors attached only to github-release/npm-publish; `contentHash` = sha256(canonical JSON with its own field removed); `opts.now` determinism
+- **T5 rendering** (`src/evidence_render.ts`): two-layer markdown (executive summary five-question table + full anchor appendix); conspicuous `!!! MISMATCH !!!` markers (same marker in summary and appendix + named in the summary, nothing hidden on the first screen); maxTokens chars/4 budget + truncated flag (serializeEvidenceText convention); `serializeEvidenceJson` canonical key order with no budget; F1+F2 ok-chain golden locked byte for byte (five questions matched against real anchors)
+- README v0.11 section; design doc errata corrections (registry 26→27 items including e2e-scenarios, TEST 3→4, remaining 18→20 without role)
 
-版本 0.11.0 四处(package.json / openclaw.plugin.json / 两插件入口头);release notes compare v0.10.0...v0.11.0。
+Version 0.11.0 in four places (package.json / openclaw.plugin.json / the two plugin entry headers); release notes compare v0.10.0...v0.11.0.
 
 ## [0.10.0] — 2026-09-05
 
 ### Added
 
-v0.10 是 executor 消费版(L1 链收官):devclaw v9.8.0 `.devclaw` mirror 的 `subStages` executor 账本落图——task↔persona `assigned-to` coordination 边,与 role-map 组合后一步可见完整委托链。纯 additive——v0.9 run-import 四面逐字节输出回归锁保留,store/gate/查询语义零改,core 零新依赖,零新 export 子路径。
+v0.10 is the executor-consumption release (closing out the L1 chain): the `subStages` executor ledger of devclaw v9.8.0's `.devclaw` mirror lands in the graph — task↔persona `assigned-to` coordination edges which, once composed with role-map, make the full delegation chain visible in one hop. Purely additive — the byte-for-byte output regression locks on all four faces of v0.9 run-import are retained, store/gate/query semantics unchanged, zero new core dependencies, zero new export subpaths.
 
-- **parse 层扩展**(detector 第 5 型,插 subStageHistory 后、stages 前)
-  - `subStages` 对象(每 stage 桶 × 每 substage `{status, executor?, completedAt?}`)→ **executor-ledger** 面;两键并存文件仍归 substage-chain(v0.9 兼容回归锁),mirror 面(stageHistory+subStages)→ executor-ledger
-  - 桶条目标签 → 一事件,事件序 = 定义序(桶序 + 条目序);`RunEvent` 增 `executor?: string`;completedAt→ISO-8601 `at`;缺 executor → 事件仍建 + warning;非字符串 executor / 坏 completedAt 宽容降级;非对象桶/条目 dropped + warning
-  - fixtures F1 `executorLedger`(mirror 完整形态 + 全部 executor)/ F2 `executorLedgerDegraded`(同面缺 executor),头注源 = devclaw v9.8.0 输出语义 + mirror 日期
-- **渲染扩展**
-  - executor/展示名合并单表 `{id → {persona, display}}`(review minor #1,零两表漂移):friday/jarvis/**test→edith**/karen/peter——test 端点桥接 devclaw executor 命名空间到 role-map persona 命名空间
-  - executor-ledger 面零链边(快照不产史链);每 executor 事件 → 一条 `assigned-to` 边(task→persona);persona agent 节点自建,attrs 仅 `{name}`(run 记录无权威 role——canonical role 归 role-map 组合)
-  - `opts.personaNodes?: boolean`(默认 true);false = 只产边——组合仓 role-map 先导 + run-import opt-out(重复 add = conflict 非 upsert,后产者让位);未知 executor → parse warning + render fail-closed
-- **prove(全复用 E9 只读面)**
-  - coordination hops2 叙述锁:role-map 先导同仓组合,center 取**事件节点**(执行注记:executor-ledger 面无 depends-on,run 根孤立;中心坐事件)→ 同视图 `assigned-to` + `has-capability` role 委托链;`traceEvidence` 事件/边同答 import 来源与 principal;audit 单 tx 记录全部写
-- README run-record 段 v0.10 增量,含「executor = 授权执行者(权限矩阵规则)非运行时实测」诚实边界(review minor #3);L1b 缺口清单更新(commit artifacts / authorization provenance 仍未补,devclaw 侧归口不变)
+- **parse layer extension** (detector type 5, inserted after subStageHistory and before stages)
+  - `subStages` object (per-stage bucket × per-substage `{status, executor?, completedAt?}`) → **executor-ledger** face; files where both keys coexist still classify as substage-chain (v0.9 compatibility regression lock), mirror face (stageHistory+subStages) → executor-ledger
+  - bucket entry label → one event, event order = definition order (bucket order + entry order); `RunEvent` gains `executor?: string`; completedAt→ISO-8601 `at`; missing executor → event still created + warning; non-string executor / bad completedAt degrade leniently; non-object buckets/entries dropped + warning
+  - fixtures F1 `executorLedger` (full mirror shape + all executors) / F2 `executorLedgerDegraded` (same face, missing executor), header-comment source = devclaw v9.8.0 output semantics + mirror date
+- **rendering extension**
+  - executor/display-name merged into a single table `{id → {persona, display}}` (review minor #1, zero drift between two tables): friday/jarvis/**test→edith**/karen/peter — the test endpoint bridges the devclaw executor namespace to the role-map persona namespace
+  - executor-ledger face has zero chain edges (a snapshot produces no history chain); each executor event → one `assigned-to` edge (task→persona); persona agent nodes are created automatically, attrs only `{name}` (run records carry no authoritative role — canonical roles belong to role-map composition)
+  - `opts.personaNodes?: boolean` (default true); false = edges only — composing repo imports role-map first + run-import opts out (duplicate add = conflict, not upsert; the later producer yields); unknown executor → parse warning + render fail-closed
+- **prove (fully reusing the E9 read-only surface)**
+  - coordination hops2 narrative lock: role-map imported first and composed in the same repo, center taken as an **event node** (execution note: the executor-ledger face has no depends-on, so the run root is isolated; the center sits on an event) → `assigned-to` + `has-capability` role delegation chain in the same view; `traceEvidence` answers both import provenance and principal for events/edges alike; audit records all writes in a single tx
+- README run-record section v0.10 increment, including the honest boundary "executor = authorized executor (permission-matrix rule), not a runtime measurement" (review minor #3); L1b gap list updated (commit artifacts / authorization provenance still unfilled, ownership on the devclaw side unchanged)
 
-版本 0.10.0 四处(package.json / openclaw.plugin.json / 两插件入口头);release notes compare v0.9.0...v0.10.0。
+Version 0.10.0 in four places (package.json / openclaw.plugin.json / the two plugin entry headers); release notes compare v0.9.0...v0.10.0.
 
 ## [0.9.0] — 2026-09-04
 
 ### Added
 
-v0.9 是 devclaw run-import 版：真实 devclaw run 记录经**宽容解析 + 固定形状渲染 + 受管导入**落 task 推进链。纯 additive——模型注册表/存储/gate/查询语义/双插件 7-tool 面零改动,core 无新依赖;prove 面全复用（querySubgraphs/traceEvidence/audit）,零新叙述 API。
+v0.9 is the devclaw run-import release: real devclaw run records land in the task progression chain via **lenient parsing + fixed-shape rendering + governed import**. Purely additive — model registry/storage/gate/query semantics/the dual-plugin 7-tool surface unchanged, no new core dependencies; the prove surface fully reuses existing APIs (querySubgraphs/traceEvidence/audit), zero new narrative APIs.
 
-- **parse 层**(新 `src/run_import.ts`,index umbrella export)
-  - `parseDevclawRun(raw)`：四型 detector 闭集——subStageHistory→substage-chain / stages 对象{status}→stage-snapshot / stageHistory(含 from:"" 起点)→stage-history / 有 pipelineId 无可识别面→unknown(宽容跳过);pipelineId 缺失 = 唯一硬错误(ok:false,跳该条)
-  - 宽容降级不 throw:坏 from/to 跳条 + warning、缺失/不可转 ms-epoch → at 省略(成功则 ISO-8601)、gate 布尔/未知顶层键静默忽略、from:"" 不建空串节点;链序 = from 序列序(绝不时间排序)
-  - `DEVCLAW_RUN_FIXTURES` 三型**内嵌 raw JSON 副本**(E2 覆盖式漂移实证——.devclaw 每 run 覆盖,镜像必须内嵌;头注释源路径 + 镜像日期)
-- **渲染 + 落 gate**
-  - `generateRunWrites(parsed)` 纯函数：run 根 `pipeline:<id>` + 事件 `pipeline:<id>:<name>`(全 task 型,不撞 role-map stage: 命名空间);链型 `to depends-on from` + 链头 depends-on run 根;**stage-snapshot 零边**(status 快照不伪造序,测试显式断言);provenance{actor, action:"import", time(可注入), source};确定性序
-  - `RUN_IMPORT_PRINCIPAL` = role:run-import-adapter + 单条白名单 rule;**default-deny**(他 principal 同 ops 全拒,测试锁);重导同 pipelineId → conflict 拒(非 upsert),首导完整保留
-  - note/gate 布尔/version 不进 attrs(E8 task schema additionalProperties:false 无槽位)——宽容丢弃,缺口归 gap report
-- **prove + 缺口**(design D5)
-  - 示范叙述测试锁:e2e-full 13 事件 + 12 链边 + run 根精确枚举;hops 1/2/3/20 自 run 根向外渐进;traceEvidence 叙述行锁 D5 demo 形态
-  - `docs/design/claw-graph-v0.9-run-field-gap-report.md`：实测驱动 L1b 决策依据——executor/codeAgent 归属、note/reason 槽位、commit-artifact、authorization、快照覆盖史(sidecar/累积)
-- **质量基线**:258 tests / 21 files 全绿(vitest 4 + tsc clean,基线 225 + 33 新增);版本四处 0.8.0→0.9.0;新文件含 RunParseResult 可选 runStatus 实现补充(见回执)
+- **parse layer** (new `src/run_import.ts`, index umbrella export)
+  - `parseDevclawRun(raw)`: closed set of four detector types — subStageHistory→substage-chain / stages object{status}→stage-snapshot / stageHistory (including the from:"" start point)→stage-history / has pipelineId but no recognizable face→unknown (leniently skipped); missing pipelineId = the only hard error (ok:false, skip that record)
+  - lenient degradation without throwing: bad from/to skips the entry + warning, missing/unconvertible ms-epoch → at omitted (ISO-8601 on success), gate booleans/unknown top-level keys silently ignored, from:"" creates no empty-string node; chain order = from sequence order (never time-sorted)
+  - `DEVCLAW_RUN_FIXTURES` three types with **embedded raw JSON copies** (E2 overwrite-style drift evidence — .devclaw overwrites on every run, so the mirror must be embedded; header comments give source path + mirror date)
+- **rendering + write gate**
+  - `generateRunWrites(parsed)` pure function: run root `pipeline:<id>` + events `pipeline:<id>:<name>` (all task type, no collision with the role-map stage: namespace); chain types `to depends-on from` + chain head depends-on run root; **stage-snapshot has zero edges** (a status snapshot fakes no ordering, explicitly asserted in tests); provenance{actor, action:"import", time (injectable), source}; deterministic ordering
+  - `RUN_IMPORT_PRINCIPAL` = role:run-import-adapter + a single whitelisted rule; **default-deny** (other principals denied on the same ops, locked by tests); re-importing the same pipelineId → conflict rejection (not upsert), the first import fully preserved
+  - note/gate booleans/version do not enter attrs (E8 task schema additionalProperties:false leaves no slot) — leniently discarded, gaps go to the gap report
+- **prove + gaps** (design D5)
+  - demonstrative narrative test locks: e2e-full exact enumeration of 13 events + 12 chain edges + run root; hops 1/2/3/20 progressively outward from the run root; traceEvidence narrative-line lock on the D5 demo shape
+  - `docs/design/claw-graph-v0.9-run-field-gap-report.md`: measurement-driven basis for L1b decisions — executor/codeAgent attribution, note/reason slots, commit-artifact, authorization, snapshots overwriting history (sidecar/accumulation)
+- **quality baseline**: 258 tests / 21 files all green (vitest 4 + tsc clean, baseline 225 + 33 new); version in four places 0.8.0→0.9.0; new files include the RunParseResult optional runStatus implementation supplement (see receipt)
 
 ## [0.8.0] — 2026-09-04
 
 ### Added
 
-v0.8 是 evidence-trace 版：单实体**证据查询原语**（`traceEvidence`：实体 provenance + 可选 audit 全史的 who/when/what 一答即得）+ 图查询面**门控 provenance 携带**（Triple/LineageEdge 可选键,默认关）+ 工具面 `graph_trace`（openclaw + pi 双侧 6→7 tools）。纯 additive——默认输出与 v0.7 逐字节一致（text 渲染零动）,NODE_TYPES/NodeTypeSchemas/PREDICATE_DEFS/provenance 语义/audit 通道零改动,core 无新依赖。
+v0.8 is the evidence-trace release: a single-entity **evidence query primitive** (`traceEvidence`: entity provenance + optional full audit history, who/when/what answered in one call) + **gated provenance carriage** on the graph query surface (optional key on Triple/LineageEdge, off by default) + the `graph_trace` tool (openclaw + pi both go 6→7 tools). Purely additive — default output is byte-for-byte identical to v0.7 (zero change to text rendering), zero changes to NODE_TYPES/NodeTypeSchemas/PREDICATE_DEFS/provenance semantics/the audit channel, no new core dependencies.
 
-- **evidence 库原语**（新 `src/evidence.ts`，index umbrella export）
-  - `traceEvidence(g, target, opts?)`：结构化 target（`{node:id}` / `{edge:{from,to,predicate}}`——不设冒号 join 单串逆解析,persona:/role:/stage: id 内嵌冒号歧义实证）；返回 `EntityEvidence{target(subjectOf 展示串), kind, found, provenance?, entity?, audit?, text, truncated}`；纯读零写,**found:false 不 throw**（不存在节点 / no such edge / dangling edge 端点 / unregistered predicate 各有原因叙述）
-  - **E5 分工实证定死**：实体 provenance = 出生证（update 不重写——store txUpdate 只 patch attrs/status,现语义文档化）；audit = 履历（includeAudit → `readAudit({entity})` 精确读,seq 升序,含 update before/after 前像后像）。audit 通道经 `TraceOptions.audit` 注入（GraphStore 无 audit 引用）
-  - `serializeEvidenceText` 独立纯函数：确定性行序（实体 created-by 行 → audit 按 seq 行）,maxTokens chars/4 逐行截断 + truncated（renderLines 同法）；英文叙述（LLM/下游面族规）
-- **门控 provenance 携带**（`src/query.ts` + `src/lineage.ts`）
-  - `SubgraphQuery`/`SubgraphSetQuery`/`LineageQuery` 加 `includeProvenance?: boolean`（**默认 false**）；true 时每 Triple/LineageEdge 带 `provenance?:` = 源 Edge provenance 原值——filterTriples map 处源 Edge 在手,零额外遍历；false 时输出与 v0.7 **逐键一致**（具名 toEqual 断言面零 break 实证）
-  - `renderLines` 不动：provenance 不进叙述线,text/预算/排序语义与 v0.7 逐字节一致
-- **工具面 graph_trace**（`src/plugin.ts` + `pi_plugin/index.ts`,openclaw 6→7 + pi graphTools 6→7,尾序追加）
-  - 参数 TypeBox Union on `kind` Literal 收窄：`{kind:"node",id}` / `{kind:"edge",from,to,predicate}` + `includeAudit?/auditLimit?/maxTokens?` → 包 traceEvidence（runtime audit 注入）
-  - kind=edge predicate 走 isEdgePredicate 校验,非法 → `{error}`（家族 tool 形态）；manifest contracts.tools 6→7 + register 日志 (7 tools)；pi schema 双份 JSON.stringify 等值断言
-  - 只读硬项：graph_trace execute 前后全图快照恒等 + audit 零增（pi 单例跨 it 共享,相对计数）
-- **质量基线**：225 tests / 19 files 全绿（vitest 4 + tsc clean,基线 190 + 35 新增）；版本四处 0.7.0→0.8.0
+- **evidence library primitive** (new `src/evidence.ts`, index umbrella export)
+  - `traceEvidence(g, target, opts?)`: structured target (`{node:id}` / `{edge:{from,to,predicate}}` — no colon-joined single-string reverse parsing; persona:/role:/stage: ids embed colons, ambiguity empirically demonstrated); returns `EntityEvidence{target(subjectOf display string), kind, found, provenance?, entity?, audit?, text, truncated}`; pure read, zero writes, **found:false does not throw** (nonexistent node / no such edge / dangling edge endpoint / unregistered predicate each get their own reason narrative)
+  - **E5 division of labor locked down empirically**: entity provenance = birth certificate (update does not rewrite it — store txUpdate only patches attrs/status, current semantics now documented); audit = track record (includeAudit → precise `readAudit({entity})` read, seq ascending, including update before/after images). The audit channel is injected via `TraceOptions.audit` (GraphStore holds no audit reference)
+  - `serializeEvidenceText` as a standalone pure function: deterministic line order (entity created-by line → audit lines by seq), maxTokens chars/4 line-by-line truncation + truncated (same approach as renderLines); English narrative (family convention for LLM/downstream surfaces)
+- **Gated provenance carriage** (`src/query.ts` + `src/lineage.ts`)
+  - `SubgraphQuery`/`SubgraphSetQuery`/`LineageQuery` gain `includeProvenance?: boolean` (**default false**); when true each Triple/LineageEdge carries `provenance?:` = the source Edge's provenance verbatim — the source Edge is already in hand at the filterTriples map site, zero extra traversal; when false the output is **key-for-key identical** to v0.7 (named toEqual assertion surface, zero breakage empirically verified)
+  - `renderLines` untouched: provenance does not enter the narrative lines, text/budget/ordering semantics byte-for-byte identical to v0.7
+- **Tool surface graph_trace** (`src/plugin.ts` + `pi_plugin/index.ts`, openclaw 6→7 + pi graphTools 6→7, appended at the tail)
+  - Parameters narrowed via TypeBox Union on the `kind` Literal: `{kind:"node",id}` / `{kind:"edge",from,to,predicate}` + `includeAudit?/auditLimit?/maxTokens?` → wraps traceEvidence (runtime audit injection)
+  - kind=edge predicate goes through isEdgePredicate validation, invalid → `{error}` (family tool shape); manifest contracts.tools 6→7 + register log (7 tools); pi schema dual JSON.stringify equality assertion
+  - Read-only hard requirement: full-graph snapshot identity before and after graph_trace execute + zero audit growth (pi singleton shared across `it`s, relative counts)
+- **Quality baseline**: 225 tests / 19 files all green (vitest 4 + tsc clean, baseline 190 + 35 new); version bumped 0.7.0→0.8.0 in four places
 
 ## [0.7.0] — 2026-09-04
 
 ### Added
 
-v0.7 是治理对接版：devclaw canonical role-map **导出 adapter**（角色→图锚点受管导入）+ claw-gov permission matrix **structural adapter**（gate 权限后端可插拔注入）。纯 additive——双插件 6-tool 面、NODE_TYPES/NodeTypeSchemas/PREDICATE_DEFS/已发库 API **零改动**，无新依赖；role-map 导入与 gov 后端两条授权路径各自 default-deny 闭环测试。
+v0.7 is the governance integration release: devclaw canonical role-map **export adapter** (managed import of roles → graph anchors) + claw-gov permission matrix **structural adapter** (pluggable injection of the gate permission backend). Purely additive — the dual-plugin 6-tool surface, NODE_TYPES/NodeTypeSchemas/PREDICATE_DEFS/published library APIs are **unchanged**, no new dependencies; the two authorization paths, role-map import and the gov backend, each have closed-loop default-deny tests.
 
-- **role-map adapter**（新 `src/role_map/role-map.ts` + `devclaw-snapshot.ts`，index umbrella export）
-  - `RoleMapSnapshot` 契约（D2）：`personas`（hand-mirror devclaw PERSONA_TO_ROLE，5 persona 全单元素）+ `stageRoles`（STAGE_TO_ROLE，9 stage）+ `version`（devclaw 源版本引用，写 `provenance.source`）
-  - `DEVCLAW_ROLE_MAP_SNAPSHOT` fixture（v9.0.0-rc.25, ADR-008）：手镜像 + 头注释互指 devclaw role.ts；漂移防线 = fixture + smoke key 断言（5/9/值点检 friday→Architect、PLAN→Architect、RELEASE→Releaser）+ README 刷新路径
-  - `generateRoleMapWrites(snapshot, {time?})`：**C2 锚点图、零 NODE_TYPES 改动**——persona → agent（`persona:friday` attrs{name, role}）、role 锚点 → agent（`role:Architect`）、stage 锚点 → artifact（`stage:PLAN` kind:"stage"）；has-capability 链 persona→role + role→stage；全确定性排序；provenance{actor: ROLE_MAP_PRINCIPAL, action:"import", source: version}
-  - `ROLE_MAP_PRINCIPAL = "role:graph-gov-adapter"` 模块常量（永不取参数/快照）+ `roleMapPermissionRules()` 单白名单（subject"*" action"add-*"）→ 导入经既有 GovernedWriteGate 全程（schema/permission/conflict/audit 零新增）；其它 principal 同 ops 全拒；重导同快照 = DuplicateWriteError → **conflict 拒绝（非 upsert）**，回滚保首导完整
-  - **查询可达（goal 3）**：coordination view hops2 一条链 friday→Architect→stage 锚点——库面 serializeSubgraph/querySubgraphs + 工具面 `graph_query_subgraph` 双侧实证；只读回归「查询前后 dumpGraph 恒等 + audit 零新增」
-- **gov adapter**（新 `src/gov_adapter.ts`，index umbrella export）
-  - `govPermissionChecker(matrix: GovMatrixLike, opts?) → PermissionChecker`：structural 注入复用 gate 注入点；`GovMatrixLike` duck-typed（**零 claw-gov import**）——grep 守卫测试锁 src/** 无包名 import 字面量 + package.json dependencies/devDependencies 无 claw-gov；fake matrix 本地实现（同 shape）锁契约、**不进 devDep**
-  - `roleFor` 默认剥 `role:` 前缀（role:ArchitectAgent → AgentRole 空间直通）；**未知 principal（role:AgentUser 等非 AgentRole）→ 矩阵 exact-match 落空 → default deny**（安全失败显式测试）
-  - `resourceFor` 默认类型级归约：`node:*`→`graph:node`、`edge:*`→`graph:edge`（gov matrix 无 glob → 矩阵管类型级大闸，细粒度留 DefaultPermissionChecker）；action 直通 GraphAction 4 值；`{allowed, reason}` 透传；矩阵配置落宿主面（组合例 + E9 提示见 README）
-- **质量基线**：190 tests / 18 files 全绿（vitest 4 + tsc clean）；index umbrella 新 export 与 build 后 dist 一致核验；版本四处 0.6.0→0.7.0
+- **role-map adapter** (new `src/role_map/role-map.ts` + `devclaw-snapshot.ts`, index umbrella export)
+  - `RoleMapSnapshot` contract (D2): `personas` (hand-mirror of devclaw PERSONA_TO_ROLE, all 5 personas single-element) + `stageRoles` (STAGE_TO_ROLE, 9 stages) + `version` (reference to the devclaw source version, written to `provenance.source`)
+  - `DEVCLAW_ROLE_MAP_SNAPSHOT` fixture (v9.0.0-rc.25, ADR-008): hand-mirrored + header comments cross-referencing devclaw role.ts; drift defense = fixture + smoke key assertions (5/9/value spot-checks friday→Architect, PLAN→Architect, RELEASE→Releaser) + README refresh path
+  - `generateRoleMapWrites(snapshot, {time?})`: **C2 anchor graph, zero NODE_TYPES changes**—persona → agent (`persona:friday` attrs{name, role}), role anchor → agent (`role:Architect`), stage anchor → artifact (`stage:PLAN` kind:"stage"); has-capability chains persona→role + role→stage; fully deterministic ordering; provenance{actor: ROLE_MAP_PRINCIPAL, action:"import", source: version}
+  - `ROLE_MAP_PRINCIPAL = "role:graph-gov-adapter"` module constant (never taken from params/snapshot) + `roleMapPermissionRules()` single whitelist entry (subject"*" action"add-*") → imports go through the existing GovernedWriteGate end to end (zero additions to schema/permission/conflict/audit); other principals rejected for the same ops; re-importing the same snapshot = DuplicateWriteError → **conflict rejection (not upsert)**, rollback keeps the first import intact
+  - **Query reachability (goal 3)**: coordination view hops2 yields one chain friday→Architect→stage anchor—demonstrated on both sides, library-side serializeSubgraph/querySubgraphs + tool-side `graph_query_subgraph`; read-only regression "dumpGraph identical before and after query + zero new audit entries"
+- **gov adapter** (new `src/gov_adapter.ts`, index umbrella export)
+  - `govPermissionChecker(matrix: GovMatrixLike, opts?) → PermissionChecker`: structural injection reusing the gate's injection point; `GovMatrixLike` duck-typed (**zero claw-gov imports**)—grep guard test locks src/** free of package-name import literals + package.json dependencies/devDependencies free of claw-gov; fake matrix implemented locally (same shape) to lock the contract, **not added as a devDep**
+  - `roleFor` strips the `role:` prefix by default (role:ArchitectAgent → straight through into the AgentRole space); **unknown principal (role:AgentUser etc., not an AgentRole) → matrix exact-match misses → default deny** (explicit fail-safe test)
+  - `resourceFor` defaults to type-level reduction: `node:*`→`graph:node`, `edge:*`→`graph:edge` (gov matrix has no glob → the matrix governs the type-level master gate, fine granularity left to DefaultPermissionChecker); action passes GraphAction's 4 values straight through; `{allowed, reason}` passed through; matrix configuration lives on the host side (composition example + E9 notes in README)
+- **Quality baseline**: 190 tests / 18 files all green (vitest 4 + tsc clean); new index umbrella exports verified consistent with post-build dist; version bumped 0.6.0→0.7.0 in four places
 
 ## [0.6.0] — 2026-09-04
 
 ### Added
 
-v0.6 是 agent tool 化版：v0.5 的库查询能力（`querySubgraphs` multi-center / `findCommunities`）正式交到 **openclaw + pi 双插件 agent 工具面**——两只读 tool。纯 additive（v0.5 库 API 与双面既有 4 tools 零改动）、无新依赖、只读面（库函数纯读复用，结构上无写路径）。
+v0.6 is the agent-tooling release: v0.5's library query capabilities (`querySubgraphs` multi-center / `findCommunities`) are formally delivered to the **openclaw + pi dual-plugin agent tool surface**—two read-only tools. Purely additive (zero changes to the v0.5 library API and the existing 4 tools on both surfaces), no new dependencies, read-only surface (library functions reused as pure reads, structurally no write path).
 
-- **openclaw 插件面 4→6 tools**（`src/plugin.ts`，尾序追加在既有 4 tools 后）
-  - `graph_query_multi`（包 `querySubgraphs`）：`centers: string[]` **必填**（TypeBox Array，查询序 = 输出块序、重复去重保首现位）+ `hops?/predicates?/view?/maxTokens?/includeArchived?` 透传 → `{subgraphs:[{center,triples,text,truncated,edgesTraversed}], truncated, uniqueEdgesTraversed, totalEdgesTraversed}`（共享边逐块保留 + 报告层 union/Σ 去重度量；text 全局预算渲染）
-  - `graph_community`（包 `findCommunities`）：`minimumSize?` → `{communities:[{id,nodes,edgeCount,size}]}`（active 连通分量粗读：archived 断开、方向性无关、孤立 = size-1）
-  - manifest `contracts.tools` 4→6 + description 同步；register 日志 6 tools
-- **pi 插件面 graphTools 4→6**（`pi_plugin/index.ts`）：同 2 tool 按声明镜像（schema 双份 + 注释互指更新 6-tool surface）；两 tool execute 走 pi 模块单例 runtime；头注释版本 0.4.0 遗留**正位 0.6.0**（v0.5 纯库增量未 touch pi 文件所致）
-- **只读硬项实证**（plugin-smoke 双侧）：read-only tool「execute 前后数据面全量快照恒等 + audit 零新增」；另含 6-tool 名单断言 + 双侧 schema JSON 等值（防 mirror drift）
-- **质量基线**：148 tests / 14 files 全绿（vitest 4 + tsc clean）
+- **openclaw plugin surface 4→6 tools** (`src/plugin.ts`, appended at the tail after the existing 4 tools)
+  - `graph_query_multi` (wraps `querySubgraphs`): `centers: string[]` **required** (TypeBox Array, query order = output block order, duplicates deduped keeping first occurrence position) + `hops?/predicates?/view?/maxTokens?/includeArchived?` passed through → `{subgraphs:[{center,triples,text,truncated,edgesTraversed}], truncated, uniqueEdgesTraversed, totalEdgesTraversed}` (shared edges retained per block + report-layer union/Σ dedup metrics; text rendered under a global budget)
+  - `graph_community` (wraps `findCommunities`): `minimumSize?` → `{communities:[{id,nodes,edgeCount,size}]}` (coarse read of active connected components: archived disconnected, direction irrelevant, isolated = size-1)
+  - manifest `contracts.tools` 4→6 + description synced; register log shows 6 tools
+- **pi plugin surface graphTools 4→6** (`pi_plugin/index.ts`): the same 2 tools mirrored per declaration (schema duplicated + comments cross-referencing the updated 6-tool surface); both tools' execute goes through the pi module singleton runtime; header comment version 0.4.0 leftover **corrected to 0.6.0** (caused by v0.5 being a pure library increment that never touched the pi file)
+- **Read-only hard-item evidence** (plugin-smoke on both sides): read-only tools "full data-surface snapshot identical before and after execute + zero new audit entries"; also includes 6-tool roster assertions + JSON equality of schemas on both sides (guards against mirror drift)
+- **Quality baseline**: 148 tests / 14 files all green (vitest 4 + tsc clean)
 
 ## [0.5.0] — 2026-09-03
 
 ### Added
 
-v0.5 是 self-contained 查询增强 + evolution 轻版：multi-center 子图查询、连通分量粗读、受治理的 evolution propositions（独立通道，结构性不自动 apply）。纯 additive——双插件面与全部已发库 API 零改动，无新依赖。
+v0.5 is self-contained query enhancement + a lightweight evolution layer: multi-center subgraph queries, connected-component coarse reads, governed evolution propositions (separate channel, structurally never auto-applied). Purely additive — zero changes to both plugin surfaces and all previously released library APIs, no new dependencies.
 
-- **multi-center 查询**（`src/query.ts`，v0.5 增量）
-  - `querySubgraphs(store, {centers, hops?, predicates?, view?, maxTokens?, includeArchived?})` → `SubgraphSetResult`：逐 center 独立 undirected BFS（hop 归因到各自中心），每 center 一个 `PerCenterSubgraph{center, triples, text, truncated, edgesTraversed}`
-  - 共享边跨 center **保留**（多实体查询的上下文归因）——去重在报告层：`uniqueEdgesTraversed`（edgeKey union）vs `totalEdgesTraversed`（Σ），差 = 冗余度量
-  - token 预算 = 全局串接截断（块序 = centers 输入序；逐块渲染共享一个 char 预算，非均分）
-  - 内部管线（BFS/候选收集/过滤/渲染）提取共享；`serializeSubgraph` 行为不变
-- **连通分量粗读**（新 `src/community.ts`）
-  - `findCommunities(store, {minimumSize?})` → `GraphCommunity{id, nodes, edgeCount, size}[]`：union-find（原生，O(V+E α)）over **active** 边，无向（方向性无关——symmetric/inverse 不物化反边）；archived 边断开
-  - 孤立 node = size-1 分量（minimumSize 过滤交调用方）；确定性排序（分量按最小 node id）；显式 connected-component 粗读、非 graph-DB 社区检测
-- **evolution propositions 轻版**（新 `src/evolution.ts`）
-  - `EvolutionStore` 独立通道：`propose` → open；`accept`/`reject` → 终态（不可逆）；`get`/`list(status?/principal?/from?/to?/limit?)`；全生命周期走 `history` 问责链（proposed/accepted/rejected × principal × time，principal 必填显式）
-  - 三态无 pending；reopen 不设（重提新 prop）；proposition 不进 graph 主数据/dump、不走 graph gate（非图写）
-  - **结构性不自动 apply**：无 apply 方法 + `proposedEdits` 为描述性文本（无可执行 ops 结构）；采纳 = 外部读 accepted 后自行经 governed write gate 执行——守 charter「不做自主演化」
-  - `SqliteEvolutionStore` 持久 twin：共享 graph db handle，`propositions` 表 IF NOT EXISTS 建表不 bump user_version（v0.4 db 原地升级无迁移）
-- **exports 增量**（`src/index.ts`）：querySubgraphs/findCommunities/EvolutionStore 双实现 + 全部类型
-- **质量基线**：143 tests / 14 files 全绿（vitest 4 + tsc clean）；evolution 全生命周期「dumpGraph 恒等 + graph audit 零新增」硬项实证
+- **multi-center queries** (`src/query.ts`, v0.5 increment)
+  - `querySubgraphs(store, {centers, hops?, predicates?, view?, maxTokens?, includeArchived?})` → `SubgraphSetResult`: independent undirected BFS per center (hops attributed to each center), one `PerCenterSubgraph{center, triples, text, truncated, edgesTraversed}` per center
+  - Shared edges across centers are **retained** (context attribution for multi-entity queries) — dedup happens at the reporting layer: `uniqueEdgesTraversed` (edgeKey union) vs `totalEdgesTraversed` (Σ), difference = redundancy measure
+  - token budget = global concatenated truncation (block order = centers input order; blocks render against one shared char budget, not evenly split)
+  - Internal pipeline (BFS/candidate collection/filtering/rendering) extracted as shared code; `serializeSubgraph` behavior unchanged
+- **Connected-component coarse read** (new `src/community.ts`)
+  - `findCommunities(store, {minimumSize?})` → `GraphCommunity{id, nodes, edgeCount, size}[]`: union-find (native, O(V+E α)) over **active** edges, undirected (direction irrelevant — symmetric/inverse do not materialize reverse edges); archived edges break connectivity
+  - Isolated node = size-1 component (minimumSize filtering left to the caller); deterministic ordering (components by smallest node id); explicit connected-component coarse read, not graph-DB community detection
+- **Lightweight evolution propositions** (new `src/evolution.ts`)
+  - `EvolutionStore` separate channel: `propose` → open; `accept`/`reject` → terminal state (irreversible); `get`/`list(status?/principal?/from?/to?/limit?)`; full lifecycle goes through the `history` accountability chain (proposed/accepted/rejected × principal × time, principal required explicitly)
+  - Three states, no pending; no reopen (resubmit a new prop); propositions do not enter graph primary data/dump and do not pass the graph gate (not graph writes)
+  - **Structurally never auto-applied**: no apply method + `proposedEdits` is descriptive text (no executable ops structure); adoption = an external reader reads accepted proposals and executes them itself via the governed write gate — upholding the charter's "no autonomous evolution"
+  - `SqliteEvolutionStore` persistent twin: shares the graph db handle, `propositions` table created IF NOT EXISTS without bumping user_version (in-place upgrade of a v0.4 db, no migration)
+- **exports increment** (`src/index.ts`): querySubgraphs/findCommunities/EvolutionStore both implementations + all types
+- **Quality baseline**: 143 tests / 14 files all green (vitest 4 + tsc clean); hard requirement empirically verified for the full evolution lifecycle: "dumpGraph identity + zero new graph audit entries"
 
 ## [0.4.0] — 2026-09-03
 
 ### Added
 
-v0.4 把 pi agent 插件面从占位 stub 修为真实现：`graphTools: AgentTool[4]`（家族 `<name>Tools` 契约），能力与 openclaw 插件 4 tools 对齐。核心库零行为变更；pi 面零运行时宿主依赖。
+v0.4 turns the pi agent plugin surface from a placeholder stub into a real implementation: `graphTools: AgentTool[4]` (the `<name>Tools` family contract), capabilities aligned with the openclaw plugin's 4 tools. Zero behavior changes in the core library; zero runtime host dependencies on the pi surface.
 
-- **pi_plugin 真实现**（`pi_plugin/index.ts`，经 `./pi` subpath 暴露）
-  - `graphTools: AgentTool[]`（4 项：graph_write 受控写 + graph_query_subgraph/graph_lineage_walk/graph_audit_read 只读）+ default 导出，供 matrix-pi 式聚合宿主动态 import（`{ graphTools } = await import("claw-graph/pi")`）
-  - 直调 src 门面（GovernedWriteGate/serializeSubgraph/queryLineage/readAudit——纯 TS 库无 bridge 层）；type-only import `@earendil-works/pi-agent-core` → transpile 后零运行时宿主引用（R1 守）
-  - 写身份 = 模块常量 `role:AgentUser`（pi 运行时无 config 通道；与 openclaw 面缺省同值，principal 绝不来自工具参数——v0.2 红线守）；错误经 `run<T>` 编码进 content（直调族形态，与 openclaw return {error} 同构）
-  - 移除占位 `createPiAdapter()`/`PiGraphAdapterStub`（scaffold 完成使命，零库外消费者；3 测试同步为 graphTools 断言）
-- **依赖**：devDep 加 `@earendil-works/pi-agent-core ^0.84.4`（peer optional ^0.84.2 已有；仅类型用）
-- **消费验证**（B2，file: 链接 + vite-node——matrix-pi loader 还原）：`claw-graph/pi` 动态 import → graphTools 4 项真 AgentTool[] + execute 链路（write → subgraph → audit）实测过
-- **文档**：README pi 用法段（file: 消费主路径 + registry tarball ./pi 出口边界注明）
-- **质量基线**：118 tests / 11 files 全绿（vitest 4 + tsc clean）；graphTools 行为链路 + 编码错误语义入 plugin-smoke
+- **Real pi_plugin implementation** (`pi_plugin/index.ts`, exposed via the `./pi` subpath)
+  - `graphTools: AgentTool[]` (4 items: graph_write governed write + graph_query_subgraph/graph_lineage_walk/graph_audit_read read-only) + default export, for dynamic import by matrix-pi-style aggregating hosts (`{ graphTools } = await import("claw-graph/pi")`)
+  - Calls the src facade directly (GovernedWriteGate/serializeSubgraph/queryLineage/readAudit — pure TS library, no bridge layer); type-only import of `@earendil-works/pi-agent-core` → zero runtime host references after transpilation (R1 upheld)
+  - Write identity = module constant `role:AgentUser` (no config channel in the pi runtime; same value as the openclaw surface default, principal never comes from tool arguments — v0.2 red line upheld); errors encoded into content via `run<T>` (direct-call family shape, isomorphic to openclaw's return {error})
+  - Removed the placeholder `createPiAdapter()`/`PiGraphAdapterStub` (scaffold has served its purpose, zero consumers outside the library; 3 tests updated to graphTools assertions)
+- **Dependencies**: added devDep `@earendil-works/pi-agent-core ^0.84.4` (peer optional ^0.84.2 already present; types only)
+- **Consumption verification** (B2, file: link + vite-node — reproducing the matrix-pi loader): dynamic import of `claw-graph/pi` → graphTools with 4 real AgentTool[] items + execute chain (write → subgraph → audit) tested end-to-end
+- **Docs**: README pi usage section (file: consumption as the main path + registry tarball ./pi export boundary noted)
+- **Quality baseline**: 118 tests / 11 files all green (vitest 4 + tsc clean); graphTools behavior chain + encoded error semantics added to plugin-smoke
 
 ## [0.3.0] — 2026-09-03
 
 ### Added
 
-v0.3 把插件面从 scaffold 修为 SDK 合规插件：真实 OpenClaw 运行时可注册即用的 4 个 agent tools、manifest 补全（activation/contracts）、纯净消费指引。核心库零行为变更。
+v0.3 turns the plugin surface from a scaffold into an SDK-compliant plugin: 4 agent tools that register and work out of the box in a real OpenClaw runtime, a completed manifest (activation/contracts), and clean consumption guidance. Zero behavior changes in the core library.
 
-- **SDK 合规插件入口**（`src/plugin.ts`，经 `./plugin` subpath 暴露）
-  - 改用 `definePluginEntry`（openclaw plugin-sdk；CJS→ESM 边界经 Node ≥22.12 require(esm) 实测）
-  - register 时注册 4 个首批 tools，均带 TypeBox 参数 schema：
-    `graph_write`（governed add/update node/edge，principal 恒取配置 role:AgentUser）、
-    `graph_query_subgraph`、`graph_lineage_walk`、`graph_audit_read`（只读）
-  - 插件运行时懒建（config 驱动：storage memory/sqlite + defaultPrincipal + permissionRules）
-- **manifest 补全**（`openclaw.plugin.json`）
-  - `activation.onStartup: true`：独立 pack-install 路径开机即加载（真实加载验证实证）
-  - `contracts.tools`：4 个 tool 名精确契约（plugin-smoke 静态断言与注册表一致）
-  - `configSchema`：storage/sqlitePath/defaultPrincipal/permissionRules JSON schema
-- **真实加载验证**（T4，profile 隔离）：`openclaw plugins install <tgz> --force --accept-capabilities` → `inspect --runtime` 断言 status loaded + 4 toolNames
-- **纯净消费指引**：README Status/Consumption 重写；`files` 白名单补 `openclaw.plugin.json`（此前 tarball 缺 manifest 导致 install 失败——T4 实证修复）
-- **质量基线**：116 tests / 11 files 全绿（vitest 4 + tsc clean）；plugin-smoke 覆盖注册序/schema/审计 principal
+- **SDK-compliant plugin entry** (`src/plugin.ts`, exposed via the `./plugin` subpath)
+  - Switched to `definePluginEntry` (openclaw plugin-sdk; the CJS→ESM boundary verified in practice via Node ≥22.12 require(esm))
+  - Registers the first batch of 4 tools at register time, all with TypeBox parameter schemas:
+    `graph_write` (governed add/update node/edge, principal always taken from the configured role:AgentUser),
+    `graph_query_subgraph`, `graph_lineage_walk`, `graph_audit_read` (read-only)
+  - Plugin runtime lazily constructed (config-driven: storage memory/sqlite + defaultPrincipal + permissionRules)
+- **Manifest completion** (`openclaw.plugin.json`)
+  - `activation.onStartup: true`: loads on startup along the standalone pack-install path (proven by real load verification)
+  - `contracts.tools`: exact contracts for the 4 tool names (plugin-smoke static assertions match the registry)
+  - `configSchema`: JSON schema for storage/sqlitePath/defaultPrincipal/permissionRules
+- **Real load verification** (T4, profile isolation): `openclaw plugins install <tgz> --force --accept-capabilities` → `inspect --runtime` asserts status loaded + 4 toolNames
+- **Clean consumption guidance**: README Status/Consumption rewritten; `files` whitelist adds `openclaw.plugin.json` (the tarball previously lacked the manifest, causing install failure — fix proven in T4)
+- **Quality baseline**: 116 tests / 11 files all green (vitest 4 + tsc clean); plugin-smoke covers registration order/schema/audit principal
 
 ## [0.2.0] — 2026-09-03
 
 ### Added
 
-v0.2 补齐持久化与问责层：sqlite 后端、审计跟踪、导入导出原语与发布卫生（peer optional + files 收窄）。仍零运行时原生依赖强制（sqlite 为可选 peer）。
+v0.2 fills in the persistence and accountability layers: sqlite backend, audit trail, import/export primitives, and release hygiene (peer optional + narrowed files). Still zero mandatory native runtime dependencies (sqlite is an optional peer).
 
-- **SqliteGraphStore 持久后端**（`src/sqlite_store.ts`，经 `./sqlite` subpath 暴露）
-  - 完整实现 `GraphStore` 接口：同一 `beginTx`/add/update/commit/rollback 语义，BEGIN IMMEDIATE 事务，commit 即落盘
-  - better-sqlite3 ^12（可选 peer + devDeps），native 隔离：core entry 永不 import；缺 native 时构造即抛语义错误并附安装指引
-  - WAL + synchronous NORMAL、`user_version` 降级防护；同一文件重开 = 数据还原
-- **GraphStore.nodes() 迭代 API**（`src/store.ts`）：`nodes(): Iterable<Node>` 加入接口与 InMemory 实现，后续迭代/导出用
-- **审计跟踪**（`src/audit.ts` + `src/gate.ts`）
-  - `AuditEntry{seq,time,principal,action,entity,before?,after?}`：问责记录（principal 取自写上下文，绝不从 provenance 推断）；violation 永不入 trail
-  - `InMemoryAuditStore` 与 `SqliteAuditStore`（与 SqliteGraphStore 共享 db 连接）
-  - `GovernedWriteGate` 可选第 4 参（`audit?: AuditStore`）：成功写操作在 commit flush 前 staging，原子落 trail
-- **导入导出原语**（`src/dump.ts`）：`dumpGraph`/`loadGraph` 后端无关快照迁移，JSON 序列化可归档，strict 冲突整批回滚，`{upsert: true}` 增量合入
-- **发布卫生**：peerDependencies 全部 optional（openclaw / pi-agent-core / better-sqlite3 + peerDependenciesMeta）；files 白名单 `["dist/src/", "pi_plugin/"]`；exports 增 `./sqlite`；`tsconfig` 不动（sqlite 实现独立于 core 编译单元）
-- **质量基线**：104 tests / 11 files 全绿（vitest 4 + tsc clean）；R1 red-line 套件实证「无 native 环境 core 可用、sqlite 入口语义报错」
+- **SqliteGraphStore persistent backend** (`src/sqlite_store.ts`, exposed via the `./sqlite` subpath)
+  - Full implementation of the `GraphStore` interface: identical `beginTx`/add/update/commit/rollback semantics, BEGIN IMMEDIATE transactions, commit persists to disk immediately
+  - better-sqlite3 ^12 (optional peer + devDeps), native isolation: the core entry never imports it; when native is missing, construction throws a semantic error with installation guidance
+  - WAL + synchronous NORMAL, `user_version` downgrade protection; reopening the same file = data restored
+- **GraphStore.nodes() iteration API** (`src/store.ts`): `nodes(): Iterable<Node>` added to the interface and the InMemory implementation, for later iteration/export use
+- **Audit trail** (`src/audit.ts` + `src/gate.ts`)
+  - `AuditEntry{seq,time,principal,action,entity,before?,after?}`: accountability records (principal taken from the write context, never inferred from provenance); violations never enter the trail
+  - `InMemoryAuditStore` and `SqliteAuditStore` (shares the db connection with SqliteGraphStore)
+  - `GovernedWriteGate` optional 4th parameter (`audit?: AuditStore`): successful writes are staged before the commit flush, landing atomically in the trail
+- **Import/export primitives** (`src/dump.ts`): `dumpGraph`/`loadGraph` backend-agnostic snapshot migration, JSON serialization archivable, strict conflicts roll back the whole batch, `{upsert: true}` incremental merge
+- **Release hygiene**: all peerDependencies optional (openclaw / pi-agent-core / better-sqlite3 + peerDependenciesMeta); files whitelist `["dist/src/", "pi_plugin/"]`; exports adds `./sqlite`; `tsconfig` untouched (the sqlite implementation is independent of the core compilation unit)
+- **Quality baseline**: 104 tests / 11 files all green (vitest 4 + tsc clean); the R1 red-line suite proves "core usable without native, sqlite entry reports a semantic error"
 
 ## [0.1.0] — 2026-09-03
 
 ### Added
 
-MVP：伞形 system-graph 存储核心库，一套 Node/Edge 底层图，供 task / coordination / state 三视图按谓词族查询（视图 = 查询切面，非分区）。
+MVP: umbrella system-graph storage core library, a single underlying Node/Edge graph queried by the task / coordination / state views via predicate families (views = query facets, not partitions).
 
-- **图 ADT 与 schema 校验**（`src/model.ts`）
-  - 类型化 `Node`（task/agent/artifact × attrs × provenance）与 `Edge`（from/to/predicate × status × provenance × confidence）
-  - 14 项 typed 谓词注册表：parents / depends-on / parallel-to（task）、supervises / delegates / reports-to / assigned-to / verifies / has-capability / can-access（coordination）、produces / derived-from / evidenced-by / recovery-frontier（state），含 domain/range 约束、inverse（supervises⇄reports-to）与 symmetric（parallel-to）
-  - TypeBox schema 校验（严格模式，未注册 type/predicate、attrs 不符、dangling 端点均 reject）
-- **governed write gate**（`src/store.ts` + `src/gate.ts`）
-  - undo-log 事务式 `InMemoryGraphStore`（add/update node/edge，rollback 逆序撤销，一次一 open tx；undo log 兼未来审计基础）
-  - 四查写门：schema → permission → invariant → conflict 逐级短路；violation 拒写后存储不变
-  - 轻耦合权限：`PermissionChecker` 5 行接口 + 规则 JSON 对齐 claw-gov v7.7.2 `PermissionRule`（`allowed: boolean`），glob 匹配，default-deny
-  - 内建不变量（no-self-loop 等）+ 自定义不变量钩子
-- **序列化子图查询**（`src/query.ts`）：center ± hops 无向 BFS → 确定性排序 triple 文本；view/谓词过滤；hops 与 maxTokens 截断（truncated 标记）
-- **状态/谱系原语**（`src/lineage.ts`）：forward/backward 谱系遍历（沿 from→to 引用方向，无逆边物化），循环安全，maxDepth 截断，archived 边跳过
-- **导出面**
-  - `src/index.ts` umbrella entry：model/store/gate/query/lineage 核心 API re-export
-  - `src/plugin.ts` openclaw plugin kit scaffold（kind: graph）
-  - `pi_plugin/index.ts` pi agent adapter scaffold（0.4 里程碑接 AgentTool）
-- **质量基线**：76 tests / 6 files 全绿（vitest 4 + tsc clean），integration 样例图验证"一图多视图"
+- **Graph ADT and schema validation** (`src/model.ts`)
+  - Typed `Node` (task/agent/artifact × attrs × provenance) and `Edge` (from/to/predicate × status × provenance × confidence)
+  - Registry of 14 typed predicates: parents / depends-on / parallel-to (task), supervises / delegates / reports-to / assigned-to / verifies / has-capability / can-access (coordination), produces / derived-from / evidenced-by / recovery-frontier (state), with domain/range constraints, inverse (supervises⇄reports-to) and symmetric (parallel-to)
+  - TypeBox schema validation (strict mode; unregistered type/predicate, non-conforming attrs and dangling endpoints are all rejected)
+- **governed write gate** (`src/store.ts` + `src/gate.ts`)
+  - Transactional `InMemoryGraphStore` with an undo log (add/update node/edge, rollback undoes in reverse order, one open tx at a time; the undo log also serves as the basis for future auditing)
+  - Four-check write gate: schema → permission → invariant → conflict, short-circuiting at each stage; on violation the write is rejected and the store stays unchanged
+  - Loosely coupled permissions: `PermissionChecker` 5-line interface + rule JSON aligned with claw-gov v7.7.2 `PermissionRule` (`allowed: boolean`), glob matching, default-deny
+  - Built-in invariants (no-self-loop, etc.) + custom invariant hooks
+- **Serialized subgraph queries** (`src/query.ts`): center ± hops undirected BFS → deterministically ordered triple text; view/predicate filtering; truncation by hops and maxTokens (truncated flag)
+- **State/lineage primitives** (`src/lineage.ts`): forward/backward lineage traversal (following the from→to reference direction, no materialized inverse edges), cycle-safe, maxDepth truncation, archived edges skipped
+- **Export surface**
+  - `src/index.ts` umbrella entry: re-exports the core model/store/gate/query/lineage APIs
+  - `src/plugin.ts` openclaw plugin kit scaffold (kind: graph)
+  - `pi_plugin/index.ts` pi agent adapter scaffold (AgentTool integration at the 0.4 milestone)
+- **Quality baseline**: 76 tests / 6 files all green (vitest 4 + tsc clean), integration sample graph validates "one graph, multiple views"
 
 [0.8.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.8.0
 [0.7.0]: https://github.com/opensourceclaw/claw-graph/releases/tag/v0.7.0
