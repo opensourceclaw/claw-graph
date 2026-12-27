@@ -13,7 +13,7 @@
 // Licensed under the Apache License, Version 2.0
 
 import { describe, expect, it, vi } from "vitest";
-import pluginEntry from "../src/plugin";
+import pluginEntry from "../openclaw_plugin/index";
 import { InMemoryGraphStore } from "../src/store";
 import { loadBetterSqlite3, SqliteGraphStore } from "../src/sqlite_store";
 import { graphTools } from "../pi_plugin/index";
