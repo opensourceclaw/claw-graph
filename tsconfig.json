@@ -13,6 +13,6 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"],
+  "include": ["src/**/*.ts", "openclaw_plugin/**/*.ts", "tests/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }
