@@ -150,7 +150,7 @@ import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLi
 ```
 
 - Memory backend needs no native module; `better-sqlite3` is an **optional peer** — install it only when you need sqlite persistence (`SqliteGraphStore` throws a hint-laden error if it is absent).
-- Runtime artifacts live in `dist/src/`; the pi agent runtime entry lives in `pi_plugin/` (the `./pi` subpath — next section).
+- Runtime artifacts live in `dist/src/` (library) and `dist/openclaw_plugin/` (plugin entry); the pi agent runtime entry lives in `pi_plugin/` (the `./pi` subpath — next section).
 
 ### As a pi agent plugin (matrix-pi style aggregation hosts)
 

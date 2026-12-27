@@ -16,24 +16,24 @@ import {
   DEFAULT_INVARIANTS,
   DefaultPermissionChecker,
   GovernedWriteGate,
-} from "./gate";
-import type { PermissionRule } from "./gate";
-import { JsonFileGraphStore } from "./json_file_store";
-import { EDGE_PREDICATES, NODE_TYPES } from "./model";
-import type { Edge, EdgePredicate, Node, NodeId } from "./model";
-import type { EdgePatch } from "./store";
-import { queryLineage } from "./lineage";
-import type { LineageDirection } from "./lineage";
-import { querySubgraphs, serializeSubgraph } from "./query";
-import type { SubgraphQuery, SubgraphSetQuery } from "./query";
-import { findCommunities } from "./community";
-import { traceEvidence } from "./evidence";
-import type { TraceOptions } from "./evidence";
-import { InMemoryAuditStore, SqliteAuditStore } from "./audit";
-import type { AuditStore } from "./audit";
-import { InMemoryGraphStore } from "./store";
-import type { GraphStore } from "./store";
-import { SqliteGraphStore } from "./sqlite_store";
+} from "../src/gate";
+import type { PermissionRule } from "../src/gate";
+import { JsonFileGraphStore } from "../src/json_file_store";
+import { EDGE_PREDICATES, NODE_TYPES } from "../src/model";
+import type { Edge, EdgePredicate, Node, NodeId } from "../src/model";
+import type { EdgePatch } from "../src/store";
+import { queryLineage } from "../src/lineage";
+import type { LineageDirection } from "../src/lineage";
+import { querySubgraphs, serializeSubgraph } from "../src/query";
+import type { SubgraphQuery, SubgraphSetQuery } from "../src/query";
+import { findCommunities } from "../src/community";
+import { traceEvidence } from "../src/evidence";
+import type { TraceOptions } from "../src/evidence";
+import { InMemoryAuditStore, SqliteAuditStore } from "../src/audit";
+import type { AuditStore } from "../src/audit";
+import { InMemoryGraphStore } from "../src/store";
+import type { GraphStore } from "../src/store";
+import { SqliteGraphStore } from "../src/sqlite_store";
 
 /**
  * OpenClaw 2026.11.5 validates every plugin tool result as MCP content blocks:

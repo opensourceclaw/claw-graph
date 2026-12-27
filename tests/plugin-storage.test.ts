@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { buildRuntime } from "../src/plugin";
+import { buildRuntime } from "../openclaw_plugin/index";
 import { JsonFileGraphStore } from "../src/json_file_store";
 
 describe("plugin storage selection", () => {
