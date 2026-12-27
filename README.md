@@ -431,10 +431,6 @@ const { text, truncated } = serializeEvidenceMarkdown(bundle, { maxTokens: 2000 
   and `serializeEvidenceJson` (canonical key order, no budget). Test fixtures embed real
   GitHub response copies (2026-09-05) — the test suite runs zero-network.
 
-## Roles (devclaw inbox protocol)
-
-Friday (Architect/plan-commit) · Jarvis (Code) · Edith (Test) · Karen (Release) · Peter (Owner)
-
 ## License
 
 Apache-2.0
