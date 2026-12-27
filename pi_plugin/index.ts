@@ -6,7 +6,7 @@
 // entry carries zero host runtime dependency (R1 red line).
 //
 // Unlike claw-mem (JSON-RPC bridge) this is a pure-TS library: pi tools call
-// the same src facades as the openclaw plugin (src/plugin.ts) but never
+// the same src facades as the openclaw plugin (openclaw_plugin/index.ts) but never
 // import it (that entry pulls in the openclaw SDK). Parameter schemas mirror
 // the openclaw 7-tool surface by declaration (v0.6: + graph_query_multi /
 // graph_community; v0.8: + graph_trace) — keep the two in sync.
@@ -97,7 +97,7 @@ function isEdgePredicateValue(p: unknown): p is EdgePredicate {
   return typeof p === "string" && (EDGE_PREDICATES as readonly string[]).includes(p);
 }
 
-// ── Parameter schemas (mirror src/plugin.ts openclaw surface) ────────────
+// ── Parameter schemas (mirror openclaw_plugin/index.ts openclaw surface) ────────────
 
 const PREDICATE = Type.Union(
   EDGE_PREDICATES.map((p) => Type.Literal(p)),

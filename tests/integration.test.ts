@@ -14,7 +14,7 @@ import {
   queryLineage,
   validateNode,
 } from "../src/index";
-import pluginEntry from "../src/plugin";
+import pluginEntry from "../openclaw_plugin/index";
 import { graphTools } from "../pi_plugin/index";
 import type { Edge, Node, Provenance } from "../src/model";
 
@@ -126,7 +126,7 @@ describe("entry points are importable", () => {
     expect(serializeSubgraph(store, { center: "task-1" }).text).toBe("");
   });
 
-  it("plugin entry (src/plugin.ts) is importable", () => {
+  it("plugin entry (openclaw_plugin/index.ts) is importable", () => {
     expect(pluginEntry.id).toBe("claw-graph");
   });
 
