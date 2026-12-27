@@ -29,12 +29,12 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # notes-first 守卫：body 源是当版 notes 文件 docs/releases/release-notes-<tag>.md
+      # notes-first 守卫：body 源是当版 notes 文件 release-notes/<tag>.md
       # （每版一文件、不累积——累积文件曾导致 release body 嵌套多版正文）
       - name: Create GitHub Release (notes-first, idempotent)
         run: |
           TAG="${{ github.ref_name }}"
-          NOTES="docs/releases/release-notes-$TAG.md"
+          NOTES="release-notes/$TAG.md"
           if [ ! -f "$NOTES" ]; then
             echo "::error::missing $NOTES — write the per-version notes before releasing"
             exit 1
@@ -53,7 +53,7 @@ jobs:
       - name: Verify release body
         run: |
           TAG="${{ github.ref_name }}"
-          NOTES="docs/releases/release-notes-$TAG.md"
+          NOTES="release-notes/$TAG.md"
           if ! gh release view "$TAG" --json body -q '.body // "" | length > 0' 2>/dev/null | grep -q true; then
             echo "::warning::release body is empty — backfilling from $NOTES"
             gh release edit "$TAG" --notes-file "$NOTES"
