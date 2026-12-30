@@ -2,6 +2,25 @@
 
 This repo follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) and [Semantic Versioning](https://semver.org/lang/zh-CN/). Release version text lives in `release-notes/<tag>.md` (an English per-version file, used as the GitHub Release body; one file per version, not cumulative).
 
+## [0.18.0] — 2026-12-31
+
+### Changed
+
+- **Plugin layout unified to `openclaw_plugin/`.** The OpenClaw plugin source and manifest now live under `openclaw_plugin/`, matching the claw family convention; update local `load.paths` that pointed at the old location.
+
+### Fixed
+
+- **Dependency security baseline refreshed.** vitest 4.1.12 and openclaw 2026.9.2 adopted; `tar` override expressed as caret `^8.2.3` and Dependabot weekly updates enabled, clearing the open tar advisories on the dev tree.
+- **Release tooling resolves notes from `release-notes/<tag>.md`.** The notes-first guard now reads the canonical per-version file instead of the removed `docs/` path.
+
+### Added
+
+- **Dependabot configuration.** Weekly npm updates with a PR cap of 5.
+
+### Documentation
+
+- README aligned with the family structure; remaining Chinese markdown translated to English; per-version release notes backfilled for all 2026-11-17+ releases.
+
 ## [0.17.0] — 2026-12-02
 
 ### Added
