@@ -15,11 +15,32 @@ The governance philosophy carries over from devclaw: **updates to shared state m
 
 ## Project File Conventions
 - Outward-facing GitHub output (issues/releases) is always in English; internal docs are in Chinese
-- src/*.ts implementation goes to Jarvis (inbox-code); Architect (Friday) only does planning/git-commit
-- Release actions (tag/GH Release/npm publish) go to Karen (inbox-release)
+- `src/*.ts` and `tests/*.ts` implementation goes to **Friday (CodeAgent)** — `inbox-code/`; planning and design authoring go to **Jarvis (ArchitectAgent / PlanAgent)**
+- Release actions (tag/GH Release/npm publish) go to **Edith (ReleaseAgent)** — `inbox-release/`; independent acceptance goes to **Karen (TestAgent)** — `inbox-test/`
+
+> **Seat mapping authority**: `devclaw/configs/role-mapping.json` (v3) and `devclaw/src/process/SubStageRegistry.ts`.
+> Do not restate the mapping anywhere else — point here instead. (This section was stale until v0.19.0: it read
+> "implementation goes to Jarvis; Architect (Friday)", inverting both seats. Corrected 2027-01-01.)
+
+## Documentation Discipline
+
+Design and review documents must keep **"what was designed"** and **"what was proven"** separate:
+
+- A design claim is not evidence. If something has not been executed, injected, or measured, say so explicitly
+  — in the **implementation** section, not buried in a closing "honest disclosure" list.
+- State the verification scope of every claim: process-crash vs power-loss, unit-test vs hardware-fault injection,
+  this-shell vs another-platform. "Verified" without a scope is not a claim, it is a mood.
+- When a premise turns out wrong, **record the reversal** (who corrected it, why, what the old ruling was).
+  Do not quietly rewrite history; an audit trail's value is in the disagreement it preserves.
+
+> Precedent: during v0.19.0 the code-reviewer found that `dist/` had never been rebuilt — three review signatures
+> had passed while the runtime kept loading stale code. Every receipt in that chain now states its own NOT-VERIFIED
+> list. This section exists because "done" and "proven" were being written as the same word.
 
 ## Directories
-- `src/` — TS implementation (goes to Jarvis)
+- `src/` — TS implementation (goes to Friday / CodeAgent)
+- `openclaw_plugin/` — OpenClaw plugin entry (`buildRuntime`, tool wiring)
 - `tests/` — vitest
 - `docs/` — architecture/planning/analysis
-- `inbox/` — devclaw multi-agent protocol delivery
+- `release-notes/` — per-version English notes (GitHub Release body; one file per version, `v<tag>.md`)
+- `inbox/` — devclaw multi-agent protocol delivery (gitignored)
