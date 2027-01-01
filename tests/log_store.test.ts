@@ -763,6 +763,63 @@ describe("LogGraphStore (v0.18.0 append-log backend)", () => {
     expect([...store2.nodes()].length).toBe(4);
   });
 
+  // ── T18: end-to-end gate chain (solidifies Jarvis code-review §3) ───────
+
+  it("T18: full gate chain — write survives reopen with exact audit seq/time; fsync-failed commit leaves no trace anywhere; runtime wiring round-trips", () => {
+    const ld = sub("t18");
+    let armed = false;
+    const base = baseFs();
+    const fsImpl: LogFsLike = {
+      ...base,
+      fsyncSync: (fd) => {
+        if (armed) throw new Error("INJECTED EIO");
+        base.fsyncSync(fd);
+      },
+    };
+    const store = makeStore({ logDir: ld, fsImpl });
+    const audit = new LogAuditStore(store);
+    const gate = new GovernedWriteGate(store, new DefaultPermissionChecker(ALLOW_RULES), DEFAULT_INVARIANTS, audit);
+
+    // Phase 1: successful governed write (graph + audit share one record).
+    const g1 = gate.guarded({ principal: "test" });
+    g1.addNode(node("ok"));
+    g1.commit();
+    expect(store.getNode("ok")).toBeDefined();
+    expect(audit.readAudit()).toHaveLength(1);
+
+    // Phase 2: governed write failing at fsync — atomicity (Plan B + L2').
+    armed = true;
+    expect(() => {
+      const g2 = gate.guarded({ principal: "test" });
+      g2.addNode(node("bad"));
+      g2.commit();
+    }).toThrow(/INJECTED EIO/);
+    armed = false;
+    expect(store.getNode("bad")).toBeUndefined(); // no memory residue
+    expect(audit.readAudit()).toHaveLength(1); // no audit entry for the failed write
+    expect(readLogLines(ld)).toHaveLength(1); // disk: only the "ok" record
+
+    // Phase 3: reopen — graph and audit survive; audit seq/time exact.
+    store.close();
+    const store2 = makeStore({ logDir: ld });
+    const audit2 = new LogAuditStore(store2);
+    expect(store2.getNode("ok")).toBeDefined();
+    expect(store2.getNode("bad")).toBeUndefined();
+    const entries = audit2.readAudit();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.entity).toBe("node:ok");
+    expect(entries[0]?.seq).toBe(1);
+    expect(typeof entries[0]?.time).toBe("string");
+
+    // Phase 4: the plugin runtime wiring round-trips (Jarvis §3.1 shape).
+    const rt = buildRuntime({ storage: "log", logPath: sub("t18-runtime") }, dir);
+    const g3 = rt.gate.guarded({ principal: rt.principal });
+    g3.addNode(node("plugin-write"));
+    g3.commit();
+    expect(rt.store.getNode("plugin-write")).toBeDefined();
+    expect(rt.audit.readAudit()).toHaveLength(1);
+  });
+
   // ── misc: empty tx, single-tx constraint, close ─────────────────────────
 
   it("empty tx writes no line and consumes no seq", () => {
