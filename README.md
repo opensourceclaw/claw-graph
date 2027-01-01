@@ -132,7 +132,7 @@ openclaw --profile <name> plugins install claw-graph-<version>.tgz \
 | Development / tests / throwaway state | `memory` (default) | Zero setup; everything dies on restart |
 | Need durability, zero native deps, **audit atomic with the graph** | **`log`** (recommended) | Append-only NDJSON log; graph ops + audit entries share one record and one fsync; O(1) commits independent of graph size |
 | Already ship `better-sqlite3`, want SQL-side tooling | `sqlite` | Mature; audit lives in the same db file (two statements — not atomic with the graph tx) |
-| Existing `graph.json` on disk | `json` | **No longer actively maintained.** fsync now defaults on (v0.18); migrate to `log` or `sqlite` — `loadGraph(logStore, dumpGraph(jsonStore))` is the one-shot import |
+| Existing `graph.json` on disk | `json` | **No longer actively maintained.** fsync now defaults on (v0.19); migrate to `log` or `sqlite` — `loadGraph(logStore, dumpGraph(jsonStore))` is the one-shot import |
 
 ### Tools (contracts)
 
