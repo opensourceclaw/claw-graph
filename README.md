@@ -120,6 +120,15 @@ import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLi
 - Memory backend needs no native module; `better-sqlite3` is an **optional peer** — install it only when you need sqlite persistence (`SqliteGraphStore` throws a hint-laden error if it is absent).
 - Runtime artifacts live in `dist/src/`; the pi agent runtime entry lives in `pi_plugin/` (the `./pi` subpath — next section).
 
+### Build artifact ownership (`dist/`)
+
+`main` / `openclaw.extensions` point at `dist/src/*` — **dist is a gitignored build artifact, not source**. Two ownership points keep it in sync:
+
+- **After a source change**: whoever changes runtime behavior runs `npm run build` (tsc) as part of that change. dist is how the change *takes effect* — OpenClaw loads `dist/src/plugin.js`, so a src change without a rebuild leaves the runtime on old code (this exact gap was caught by code-review in v0.18.0: three review signatures passed, but the artifact was never rebuilt).
+- **At release**: the release flow rebuilds dist before packaging. Version-bump commits do not include dist — it is untracked.
+
+An `npm run prepare` hook does **not** cover this gap: the failure mode is "source edited without rebuild", not "npm install was skipped".
+
 ### As a pi agent plugin (matrix-pi style aggregation hosts)
 
 The `./pi` subpath exposes `graphTools: AgentTool[]` — the same capability surface as the OpenClaw
