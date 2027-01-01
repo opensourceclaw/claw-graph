@@ -40,7 +40,7 @@
     "@earendil-works/pi-agent-core": "^0.84.4",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20.0.0",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "better-sqlite3": "^12.11.1",
     "openclaw": "2026.9.2",
     "typescript": "^5.0.0",
