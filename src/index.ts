@@ -44,6 +44,17 @@ export { DuplicateWriteError, InMemoryGraphStore } from "./store";
 // v0.17.0: zero-dependency file backend
 export { JsonFileGraphStore, JSON_STORE_FORMAT, JSON_STORE_VERSION } from "./json_file_store";
 export type { JsonFileGraphStoreOptions } from "./json_file_store";
+// v0.18.0: zero-dependency append-log backend — graph ops and audit entries
+// share one log record and one fsync (atomic). LogAuditStore must be paired
+// with LogGraphStore (design §2.2 pairing contract).
+export {
+  LogAuditStore,
+  LogGraphStore,
+  LogStoreError,
+  LOG_STORE_FORMAT,
+  LOG_STORE_VERSION,
+} from "./log_store";
+export type { LogFsLike, LogGraphStoreOptions } from "./log_store";
 export type { EdgePatch, GraphReader, GraphStore, GraphTransaction, NodePatch } from "./store";
 
 // ── Governed write gate (schema → permission → invariant → conflict) ────

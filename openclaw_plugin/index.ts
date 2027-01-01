@@ -31,6 +31,7 @@ import { traceEvidence } from "../src/evidence";
 import type { TraceOptions } from "../src/evidence";
 import { InMemoryAuditStore, SqliteAuditStore } from "../src/audit";
 import type { AuditStore } from "../src/audit";
+import { LogAuditStore, LogGraphStore } from "../src/log_store";
 import { InMemoryGraphStore } from "../src/store";
 import type { GraphStore } from "../src/store";
 import { SqliteGraphStore } from "../src/sqlite_store";
@@ -49,11 +50,16 @@ export const PLUGIN_ID = "claw-graph";
 
 export interface ClawGraphPluginConfig {
   /** "memory" (default) needs nothing; "sqlite" requires optional peer better-sqlite3. */
-  storage?: "memory" | "sqlite" | "json";
+  storage?: "memory" | "sqlite" | "json" | "log";
   /** Snapshot path for `storage: "json"`; default `<workspaceDir>/.claw-graph/graph.json`. */
   jsonPath?: string;
   /** sqlite db file path; default <workspaceDir>/.claw-graph/graph.db. */
   sqlitePath?: string;
+  /**
+   * Log directory for `storage: "log"` (graph.log + graph.snapshot.json live
+   * here); default `<workspaceDir>/.claw-graph/log/`.
+   */
+  logPath?: string;
   /** Write identity for gate/provenance/audit — never taken from tool params. */
   defaultPrincipal?: string;
   /** Extra PermissionRules appended in front of the built-in allow base (can tighten). */
@@ -208,6 +214,29 @@ export function buildRuntime(
       principal,
     };
   }
+  // v0.18.0: append-log backend — zero-dependency, graph+audit atomic commits.
+  if (config.storage === "log") {
+    // B6 (same pattern as the json branch): with no workspaceDir and no
+    // explicit logPath there is nowhere sensible to put the log, so fail
+    // loudly instead of degrading (design §3.7).
+    if (!workspaceDir && !config.logPath) {
+      throw new Error(
+        'claw-graph: storage "log" requires workspaceDir or an explicit logPath',
+      );
+    }
+    const logDir = config.logPath ?? path.join(workspaceDir as string, ".claw-graph", "log");
+    const store = new LogGraphStore({ logDir, onWarn: (message) => logger?.warn?.(message) });
+    // Pairing contract (design §2.2): LogAuditStore rides the graph tx via
+    // the TX_STAGED_AUDIT marker — graph ops and audit entries share one log
+    // record and one fsync (atomic). The gate routes on the marker.
+    const audit = new LogAuditStore(store);
+    return {
+      store,
+      audit,
+      gate: new GovernedWriteGate(store, new DefaultPermissionChecker(rules), DEFAULT_INVARIANTS, audit),
+      principal,
+    };
+  }
   // v0.17.0: JSON file backend — zero third-party dependencies.
   if (config.storage === "json") {
     // B6: with no workspaceDir there is nowhere sensible to put the snapshot,
@@ -287,11 +316,12 @@ export default definePluginEntry({
       // "jsonfile") must not silently degrade to memory, which would look like
       // durable storage while losing everything on restart.
       storage:
-        pluginConfig.storage === "sqlite" || pluginConfig.storage === "json"
+        pluginConfig.storage === "sqlite" || pluginConfig.storage === "json" || pluginConfig.storage === "log"
           ? pluginConfig.storage
           : "memory",
       sqlitePath: typeof pluginConfig.sqlitePath === "string" ? pluginConfig.sqlitePath : undefined,
       jsonPath: typeof pluginConfig.jsonPath === "string" ? pluginConfig.jsonPath : undefined,
+      logPath: typeof pluginConfig.logPath === "string" ? pluginConfig.logPath : undefined,
       defaultPrincipal: typeof pluginConfig.defaultPrincipal === "string" ? pluginConfig.defaultPrincipal : undefined,
       permissionRules: Array.isArray(pluginConfig.permissionRules)
         ? (pluginConfig.permissionRules as PermissionRule[])
