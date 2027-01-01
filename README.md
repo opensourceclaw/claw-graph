@@ -118,11 +118,21 @@ openclaw --profile <name> plugins install claw-graph-<version>.tgz \
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `storage` | `"memory" \| "sqlite" \| "json"` | `"memory"` | Graph backend. `sqlite` requires the optional peer `better-sqlite3`; `json` is a zero-dependency versioned snapshot |
+| `storage` | `"memory" \| "sqlite" \| "json" \| "log"` | `"memory"` | Graph backend. `sqlite` requires the optional peer `better-sqlite3`; `json` is a zero-dependency versioned snapshot (**no longer actively maintained**); `log` is a zero-dependency append-log backend with atomic graph+audit commits (**recommended durable backend**, v0.19) |
 | `jsonPath` | `string` | `<workspaceDir>/.claw-graph/graph.json` | Snapshot file for `storage: "json"`. Required if `workspaceDir` is unavailable |
+| `logPath` | `string` | `<workspaceDir>/.claw-graph/log/` | Log directory for `storage: "log"` (`graph.log` + `graph.snapshot.json`). Required if `workspaceDir` is unavailable |
 | `sqlitePath` | `string` | `<workspaceDir>/.claw-graph/graph.db` | sqlite db file path (`:memory:` supported) |
 | `defaultPrincipal` | `string` | `"role:AgentUser"` | Write identity for the governed gate, provenance and audit — never taken from tool parameters |
 | `permissionRules` | `array` | `[]` | Extra rules evaluated in front of the built-in allow base (can tighten) |
+
+### Choosing a storage backend (v0.19)
+
+| Your situation | Choose | Why |
+|---|---|---|
+| Development / tests / throwaway state | `memory` (default) | Zero setup; everything dies on restart |
+| Need durability, zero native deps, **audit atomic with the graph** | **`log`** (recommended) | Append-only NDJSON log; graph ops + audit entries share one record and one fsync; O(1) commits independent of graph size |
+| Already ship `better-sqlite3`, want SQL-side tooling | `sqlite` | Mature; audit lives in the same db file (two statements — not atomic with the graph tx) |
+| Existing `graph.json` on disk | `json` | **No longer actively maintained.** fsync now defaults on (v0.19); migrate to `log` or `sqlite` — `loadGraph(logStore, dumpGraph(jsonStore))` is the one-shot import |
 
 ### Tools (contracts)
 
@@ -151,6 +161,15 @@ import { GovernedWriteGate, DefaultPermissionChecker, serializeSubgraph, queryLi
 
 - Memory backend needs no native module; `better-sqlite3` is an **optional peer** — install it only when you need sqlite persistence (`SqliteGraphStore` throws a hint-laden error if it is absent).
 - Runtime artifacts live in `dist/src/` (library) and `dist/openclaw_plugin/` (plugin entry); the pi agent runtime entry lives in `pi_plugin/` (the `./pi` subpath — next section).
+
+### Build artifact ownership (`dist/`)
+
+`main` points at `dist/src/index.js` and `openclaw.extensions` at `dist/openclaw_plugin/index.js` — **dist is a gitignored build artifact, not source**. Two ownership points keep it in sync:
+
+- **After a source change**: whoever changes runtime behavior runs `npm run build` (tsc) as part of that change. dist is how the change *takes effect* — OpenClaw loads `dist/openclaw_plugin/index.js`, so a src change without a rebuild leaves the runtime on old code (this exact gap was caught by code-review: three review signatures passed, but the artifact was never rebuilt).
+- **At release**: the release flow rebuilds dist before packaging. Version-bump commits do not include dist — it is untracked.
+
+An `npm run prepare` hook does **not** cover this gap: the failure mode is "source edited without rebuild", not "npm install was skipped".
 
 ### As a pi agent plugin (matrix-pi style aggregation hosts)
 
@@ -637,8 +656,13 @@ limitations under the License.
 
 ## Known limits
 
-- **`storage: "json"` persists the graph only.** The audit trail keeps using the in-memory audit store, so `graph_audit_read` history is lost on restart in that mode. Use `storage: "sqlite"` when durable audit is required.
-- The JSON backend writes a whole-file snapshot on every commit (`tmp` + atomic rename). It is sized for the low thousands of nodes; beyond that, prefer `sqlite`.
+- **`storage: "json"` persists the graph only.** The audit trail keeps using the in-memory audit store, so `graph_audit_read` history is lost on restart in that mode. Use `storage: "log"` (atomic graph+audit, zero deps) or `storage: "sqlite"` when durable audit is required.
+- **The JSON backend is no longer actively maintained.** Since v0.19.0 it fsyncs its snapshot before the rename by default (`fsync: false` restores the v0.17 behavior — you then accept that a power loss may lose recent commits; the old code comment claiming "Disk is durable" was wrong). Migrate to `log` or `sqlite`.
+- The JSON backend writes a whole-file snapshot on every commit (`tmp` + atomic rename). It is sized for the low thousands of nodes; beyond that, prefer `log` or `sqlite`.
+- **`storage: "log"` is single-writer.** Two processes on one log directory will corrupt it — no cross-process locking (the "single gateway, single writer" assumption inherited from v0.16).
+- **Log backend durability boundary**: every commit fsyncs, so committed writes survive **process crashes**; power loss depends on the OS flush window — no absolute durability claim is made.
+- **Startup asymmetry (json vs log)**: a corrupt JSON snapshot is quarantined and the store starts empty; a corrupt or version-mismatched log snapshot **refuses startup** (log `seq` semantics make a partial start unsafe), and mid-log corruption quarantines the file and refuses startup too.
+- **`COMPACT_FAIL_LIMIT = 3`**: after 3 consecutive compaction failures the log backend refuses further writes (reads are unaffected; reopening resets the counter). This is an engineering judgment value, not a measured one.
 
 ---
 
