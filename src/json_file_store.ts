@@ -35,6 +35,12 @@ export interface JsonFileGraphStoreOptions {
   onWarn?: (message: string) => void;
   /** Clock override for the corrupt-backup filename (tests). */
   now?: () => number;
+  /**
+   * fsync the snapshot before rename. Default true.
+   * Set false only if you accept that a power loss may lose recent commits
+   * (this was the v0.17 behavior, and the comment claiming "durable" was a bug).
+   */
+  fsync?: boolean;
 }
 
 export class JsonFileGraphStore implements GraphStore {
@@ -42,12 +48,17 @@ export class JsonFileGraphStore implements GraphStore {
   private readonly file: string;
   private readonly onWarn?: (message: string) => void;
   private readonly now: () => number;
+  private readonly fsync: boolean;
 
   constructor(opts: JsonFileGraphStoreOptions) {
     if (!opts?.path) throw new Error("JsonFileGraphStore requires a path");
     this.file = opts.path;
     this.onWarn = opts.onWarn;
     this.now = opts.now ?? Date.now;
+    // v0.18.0 (design v0.18 §2.3, C-2a): fsync is ON by default. The v0.17
+    // behavior (no fsync while the commit comment claimed "Disk is durable")
+    // was the bug; opting out is now an explicit, documented choice.
+    this.fsync = opts.fsync !== false;
     this.inner = new InMemoryGraphStore();
     this.load();
   }
@@ -101,7 +112,12 @@ export class JsonFileGraphStore implements GraphStore {
           inner.rollback();
           throw error;
         }
-        // 2) Disk is durable; now make it permanent in memory.
+        // 2) Snapshot is on disk; make it permanent in memory. Since v0.18.0
+        //    the snapshot is fsynced before the rename by default (opts.fsync);
+        //    opts.fsync === false restores the v0.17 no-fsync behavior at the
+        //    caller's risk — a power loss may lose recent commits. (The v0.17
+        //    comment here claimed "Disk is durable" while persist() never
+        //    fsynced — that was the bug; design v0.18 §2.3 records the fix.)
         inner.commit();
       },
       rollback: () => inner.rollback(),
@@ -124,7 +140,24 @@ export class JsonFileGraphStore implements GraphStore {
 
     const tmp = `${this.file}.tmp`;
     try {
-      fs.writeFileSync(tmp, JSON.stringify(payload, null, 2));
+      const buf = Buffer.from(JSON.stringify(payload, null, 2), "utf8");
+      if (this.fsync) {
+        // v0.18.0 (C-2a): fsync the snapshot BEFORE the rename — process-crash
+        // durability for a committed write. Explicit fd write (not
+        // writeFileSync) so the fsync targets the very bytes just written.
+        const fd = fs.openSync(tmp, "w");
+        try {
+          let written = 0;
+          while (written < buf.length) {
+            written += fs.writeSync(fd, buf, written, buf.length - written);
+          }
+          fs.fsyncSync(fd);
+        } finally {
+          fs.closeSync(fd);
+        }
+      } else {
+        fs.writeFileSync(tmp, buf);
+      }
       fs.renameSync(tmp, this.file);
     } catch (error) {
       try {

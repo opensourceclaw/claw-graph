@@ -2,6 +2,24 @@
 
 本仓遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布版本文本见 `docs/releases/release-notes-v<tag>.md`（英文当版文件，供 GitHub Release body；每版一文件、不累积）。
 
+## [0.18.0] — 2027-01-01
+
+### Added
+
+- **`storage: "log"` — 零依赖追加日志后端（推荐的持久后端）。** `LogGraphStore` 包装 `InMemoryGraphStore`（内存优先 + undo log，与 json 后端同构，设计 §2.1 方案 B），每次提交的事务追加为一条 NDJSON 记录（`<logDir>/graph.log`）；周期快照（`graph.snapshot.json`）+ rename 式压缩（默认每 1000 条）使日志有界。`COMPACT_FAIL_LIMIT = 3`：压缩连续失败 3 次 → 拒绝写入（读不受影响，重开重置；阈值为工程判断值，非实测）。
+- **图与审计原子性（L2'）。** `LogAuditStore` 经共享特征标记 `TX_STAGED_AUDIT`（新 leaf 模块 `src/audit-features.ts`）骑乘打开中的事务：图 op 与审计条目共享同一条日志记录与同一次 fsync——同记录进、同记录回滚。`gate.ts` 增加路由分支 + doc comment（信任边界：不带标记的 AuditStore 保持 legacy collect-then-flush 语义，逐字节不变）。`LogAuditStore.append()` 在无打开事务时抛错（fail-closed，不静默丢）；配对契约：`LogAuditStore` 必须与其 `LogGraphStore` 一起构造。
+- **崩溃窗口语义**（设计 v0.18 §3，三签评审定稿）：每提交 fsync（进程崩溃安全；断电不声称）；恢复时撕裂尾截断 + warn；日志中部损坏 / 快照 format-version 不匹配 → 隔离 + 拒绝启动；B-1 seq 失败也消费 + 行级 truncate 清理 + 仅清理失败时毒化；C-1a 短写循环（先转 Buffer、`#bytesWritten` 记实际字节）。
+- `logPath` 插件配置（默认 `<workspaceDir>/.claw-graph/log/`）；`storage: "log"` 需要 workspaceDir 或显式 logPath（B6 fail-closed）。测试：`tests/log_store.test.ts`（T1–T17 + T4b/T4c）+ `tests/json_store-fsync.test.ts`（C-2a）。
+
+### Fixed
+
+- **JSON 后端默认 fsync（C-2a — 行为变更，安全方向）。** `JsonFileGraphStoreOptions.fsync?: boolean`（默认 `true`）在 rename 前 fsync 快照；`fsync: false` 是显式退出选项，恢复 v0.17 行为并由调用方承担断电风险。旧提交注释声称 "Disk is durable" 而 `persist()` 从未 fsync——那是 bug；设计 v0.18 §2.3 完整记录裁定翻转链（Vision C-2 反对 + Jarvis 撤销原裁定）。**JSON 后端不再主动维护**，需要持久性请用 `log` 或 `sqlite`。
+
+### Known limits
+
+- `log` 后端：单写者（无跨进程锁）；断电级持久不声称（仅进程崩溃安全）；快照损坏/版本不匹配与日志中部损坏拒绝启动（与 json 的「隔离后空启动」不对称，README 已说明）。
+- 既有 JSON 限制不变（仅持久图、全量快照规模上限）。
+
 ## [0.17.0] — 2026-12-02
 
 ### Added

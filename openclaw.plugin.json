@@ -26,10 +26,11 @@
         "enum": [
           "memory",
           "sqlite",
-          "json"
+          "json",
+          "log"
         ],
         "default": "memory",
-        "description": "Graph backend. 'sqlite' requires the optional peer better-sqlite3; 'json' is a zero-dependency file snapshot"
+        "description": "Graph backend. 'sqlite' requires the optional peer better-sqlite3; 'json' is a zero-dependency file snapshot (no longer actively maintained); 'log' is a zero-dependency append-log backend with atomic graph+audit commits (recommended durable backend)"
       },
       "sqlitePath": {
         "type": "string",
@@ -74,6 +75,10 @@
       "jsonPath": {
         "type": "string",
         "description": "Snapshot file for storage: \"json\" (default <workspaceDir>/.claw-graph/graph.json)"
+      },
+      "logPath": {
+        "type": "string",
+        "description": "Log directory for storage: \"log\" (graph.log + graph.snapshot.json; default <workspaceDir>/.claw-graph/log/)"
       }
     }
   },

@@ -13,6 +13,7 @@ import type { Edge, EdgePredicate, Node, NodeId } from "./model";
 import type { EdgePatch, GraphReader, GraphTransaction, NodePatch } from "./store";
 import { DuplicateWriteError } from "./store";
 import type { AuditEntry, AuditStore, AuditSnapshot } from "./audit";
+import { TX_STAGED_AUDIT } from "./audit-features";
 
 // ── Violation types ──────────────────────────────────────────────────────
 
@@ -147,8 +148,22 @@ export class GovernedWriteGate {
     // Audit trail (T3b): successful ops are staged here and flushed on
     // commit; violations never reach the trail (the write did not happen).
     const pendingAudit: Omit<AuditEntry, "seq" | "time">[] = [];
+    /**
+     * NOTE: audit routing branches on `TX_STAGED_AUDIT` (src/audit-features.ts).
+     * Stores carrying that flag (LogAuditStore) record entries inside the open tx —
+     * they ride the commit record and are atomic with graph ops.
+     * Stores without it keep the legacy collect-then-flush semantics.
+     * Do not assume all AuditStore implementations support tx-staged semantics.
+     */
     const auditAfter = (entry: Omit<AuditEntry, "seq" | "time">): void => {
-      if (this.audit) pendingAudit.push(entry);
+      if (!this.audit) return;
+      // v0.18 (log backend): tx-staged audit stores record within the open tx —
+      // entries ride the tx's commit record (atomic with graph ops) and are
+      // discarded with the tx on rollback. Legacy stores keep collect-then-flush.
+      // (double cast via unknown: AuditStore has no index signature — the
+      // design sketch's single cast does not typecheck; semantics unchanged)
+      if ((this.audit as unknown as Record<string, unknown>)[TX_STAGED_AUDIT]) this.audit.append(entry);
+      else pendingAudit.push(entry);
     };
     const snapshotNode = (n: Node): AuditSnapshot => ({ attrs: n.attrs });
     const snapshotEdge = (e: Edge): AuditSnapshot => ({
